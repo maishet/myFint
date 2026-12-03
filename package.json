@@ -74,7 +74,7 @@
     "expo-status-bar": "~55.0.4",
     "expo-system-ui": "~55.0.22",
     "expo-updates": "~55.0.33",
-    "i18next": "^25.7.2",
+    "i18next": "^26.3.4",
     "number-flow-react-native": "^0.5.1",
     "react": "19.2.0",
     "react-freeze": "^1.0.4",

@@ -23,6 +23,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, View, XStack, YStack } from "tamagui";
 import { useCapabilities } from "../src/api/capabilities";
 import { financeApi } from "../src/api/finance";
+import { PENDING_CONFIRMED_KEYS, refreshFinance, removePendingFromList } from "../src/api/refreshFinance";
 import type { PendingMovementDetail, TransactionType } from "../src/api/types";
 import { DataStateCard } from "../src/components/DataStateCard";
 import { balanceCurrencies } from "../src/finance/accountBalances";
@@ -192,11 +193,8 @@ export default function PendingReviewScreen() {
   const done = () => {
     router.back();
     toast.show(t("movements.createdToast"), { message: t("movements.createdMessage"), preset: "success" });
-    void Promise.all(
-      ["pending-movements", "transactions", "dashboard", "summary", "accounts", "reports", "payment-occurrences"].map((key) =>
-        queryClient.invalidateQueries({ queryKey: [key] }),
-      ),
-    );
+    removePendingFromList(queryClient, pendingId);
+    refreshFinance(queryClient, PENDING_CONFIRMED_KEYS);
   };
   const fail = (error: unknown) => setErrorMessage(error instanceof Error ? error.message : t("states.error"));
 

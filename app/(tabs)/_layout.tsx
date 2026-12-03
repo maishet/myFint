@@ -4,7 +4,9 @@ import { Easing, Platform } from "react-native";
 import { useTranslation } from "react-i18next";
 import { Freeze } from "react-freeze";
 import { useTheme } from "tamagui";
+import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeftRight, ChartColumn, CreditCard, House } from "@tamagui/lucide-icons-2";
+import { setTabsVisible } from "../../src/api/refreshFinance";
 import { FintTabBar } from "../../src/components/FintTabBar";
 import { RecordSheet } from "../../src/components/RecordSheet";
 import { TabFirstMount } from "../../src/components/TabFirstMount";
@@ -25,6 +27,10 @@ export default function TabLayout() {
   const theme = useTheme();
   const tabsFocused = useIsFocused();
   const navigation = useNavigation();
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    setTabsVisible(queryClient, tabsFocused);
+  }, [queryClient, tabsFocused]);
   // Tapados del todo por una pantalla opaca (Ajustes, un detalle…): cuando termina la transición del stack con los
   // tabs sin foco, la pantalla nueva ya entró y recién ahí se puede congelar hasta el tab activo. Un tiempo fijo no
   // sirve: si la pantalla nueva tarda en montar, se congelaba antes de que entrara y se veía el fondo vacío. Lo de
