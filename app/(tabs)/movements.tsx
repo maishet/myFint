@@ -11,6 +11,7 @@ import { View, XStack, YStack, useTheme } from "tamagui";
 import { useCapabilities } from "../../src/api/capabilities";
 import { financeApi } from "../../src/api/finance";
 import { normalizeTransaction } from "../../src/api/mappers";
+import { PENDING_CONFIRMED_KEYS, refreshFinance } from "../../src/api/refreshFinance";
 import type { Transaction } from "../../src/api/types";
 import { supabase } from "../../src/auth/supabase";
 import { DataStateCard } from "../../src/components/DataStateCard";
@@ -180,11 +181,8 @@ export default function MovementsScreen() {
           "postgres_changes",
           { event: "*", schema: "public", table: "pending_movements", filter: `user_id=eq.${data.user.id}` },
           (payload) => {
-            void queryClient.invalidateQueries({ queryKey: ["pending-movements", "summary"] });
-            void queryClient.invalidateQueries({ queryKey: ["pending-movements"] });
-            if ((payload.new as { status?: string } | null)?.status === "confirmed") {
-              for (const key of ["transactions", "dashboard", "summary", "accounts", "reports"]) void queryClient.invalidateQueries({ queryKey: [key] });
-            }
+            const confirmed = (payload.new as { status?: string } | null)?.status === "confirmed";
+            refreshFinance(queryClient, confirmed ? PENDING_CONFIRMED_KEYS : ["pending-movements"]);
           },
         )
         .subscribe();

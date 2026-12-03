@@ -6,6 +6,7 @@ import { Pressable } from "react-native";
 import { View, XStack, YStack } from "tamagui";
 import { z } from "zod";
 import { financeApi } from "../api/finance";
+import { refreshFinance } from "../api/refreshFinance";
 import type { AccountOption, PaymentOccurrence } from "../api/types";
 import { getAccountTypeLabel } from "../finance/accountTypes";
 import { parseDateString, todayDateString } from "../finance/dates";
@@ -100,12 +101,12 @@ export function OccurrencePaymentSheet({
       if (!occurrence) throw new Error("Missing payment occurrence");
       return financeApi.payPaymentOccurrence(occurrence.id, { ...payload, originInstallationId: await getInstallationId() });
     },
-    onSuccess: async () => {
-      await Promise.all(
-        ["payment-occurrences", "summary", "accounts", "transactions", "reports"].map((key) => queryClient.invalidateQueries({ queryKey: [key] })),
-      );
+    onSuccess: () => {
+      // El pago ya quedó guardado en el servidor: se cierra la hoja al instante y las listas se refrescan en segundo
+      // plano. Esperar los cinco refrescos dejaba el spinner girando mientras el API respondía (lento si estaba dormido).
       onOpenChange(false);
       notify.success(t("payments.paymentRecorded"), { message: t("payments.occurrenceUpdated") });
+      refreshFinance(queryClient, ["payment-occurrences", "summary", "accounts", "transactions", "reports"]);
     },
     onError: () => setErrorMessage(t("payments.paymentError")),
   });

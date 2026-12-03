@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { View, XStack, YStack, useTheme } from "tamagui";
 import { useCapabilities } from "../src/api/capabilities";
 import { financeApi } from "../src/api/finance";
+import { PENDING_CONFIRMED_KEYS, refreshFinance, removePendingFromList } from "../src/api/refreshFinance";
 import type { Category, ConfirmPendingInput, PaymentOccurrence, PendingMovementCard } from "../src/api/types";
 import { supabase } from "../src/auth/supabase";
 import { DataStateCard } from "../src/components/DataStateCard";
@@ -111,10 +112,8 @@ export default function PendingMovementsScreen() {
       channel = supabase
         .channel(`pending-movements-list-${data.user.id}`)
         .on("postgres_changes", { event: "*", schema: "public", table: "pending_movements", filter: `user_id=eq.${data.user.id}` }, (payload) => {
-          void queryClient.invalidateQueries({ queryKey: ["pending-movements"] });
-          if ((payload.new as { status?: string } | null)?.status === "confirmed") {
-            for (const key of ["transactions", "dashboard", "summary", "accounts", "reports"]) void queryClient.invalidateQueries({ queryKey: [key] });
-          }
+          const confirmed = (payload.new as { status?: string } | null)?.status === "confirmed";
+          refreshFinance(queryClient, confirmed ? PENDING_CONFIRMED_KEYS : ["pending-movements"]);
         })
         .subscribe();
     });
@@ -147,9 +146,11 @@ export default function PendingMovementsScreen() {
       return financeApi.confirmPendingMovement(item.id, input);
     },
     onMutate: ({ item }) => markBusy(item.id, true),
-    onSuccess: async () => {
-      await invalidatePendingAndFinance(queryClient);
+    onSuccess: (_data, { item }) => {
+      // Ya quedó guardado en el servidor: sale de la lista y se avisa al instante; lo demás se refresca en segundo plano.
+      removePendingFromList(queryClient, item.id);
       toast.show(t("movements.createdToast"), { message: t("movements.createdMessage"), preset: "success" });
+      refreshFinance(queryClient, PENDING_CONFIRMED_KEYS);
     },
     onError: (error) =>
       toast.show(t("movementUx.pendingConfirmError"), { message: error instanceof Error ? error.message : undefined, preset: "error" }),
@@ -498,14 +499,6 @@ export default function PendingMovementsScreen() {
         />
       ) : null}
     </YStack>
-  );
-}
-
-async function invalidatePendingAndFinance(queryClient: ReturnType<typeof useQueryClient>) {
-  await Promise.all(
-    ["pending-movements", "transactions", "dashboard", "summary", "accounts", "reports", "payment-occurrences"].map((key) =>
-      queryClient.invalidateQueries({ queryKey: [key] }),
-    ),
   );
 }
 
