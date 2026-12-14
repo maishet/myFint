@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Pressable } from "react-native";
 import Animated, { interpolateColor, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { XStack, YStack, useTheme } from "tamagui";
+import { numberSeparators } from "../finance/formatAmount";
 import type { AmountKey } from "../forms/amountInput";
 import { COMPACT_FONT_SCALE, compactBlockMaxWidth, motion } from "../theme/tokens";
 import { fontFace, textStyles } from "../theme/typography";
@@ -86,7 +87,7 @@ function Key({ value, onKey, onClear }: { value: AmountKey; onKey: (k: AmountKey
           <Delete size={24} color="$ink" strokeWidth={1.8} />
         ) : (
           <Animated.Text maxFontSizeMultiplier={COMPACT_FONT_SCALE} style={[textStyles.amount, { fontFamily: fontFace.mono[600], fontSize: 24, lineHeight: 30, color: theme.ink.val }]}>
-            {value}
+            {value === "." ? numberSeparators().decimal : value}
           </Animated.Text>
         )}
       </Animated.View>

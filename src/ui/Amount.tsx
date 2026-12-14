@@ -90,7 +90,7 @@ export function Amount({
   const scaling = FIXED_VARIANTS.includes(variant) ? { allowFontScaling: false } : { maxFontSizeMultiplier: ROW_FONT_SCALE };
   const label = isHidden
     ? t("privacy.amounts.hiddenLabel")
-    : `${parts.sign}${parts.symbol} ${parts.integer.replaceAll(THIN_SPACE, "")}.${parts.fraction}`;
+    : `${parts.sign}${parts.symbol} ${parts.integer.replaceAll(THIN_SPACE, "")}${parts.decimal}${parts.fraction}`;
 
   // Mientras se lee la preferencia de montos, un esqueleto con la forma de la cifra (mismo ancho aproximado y
   // mismo alto de línea): ni puntos que luego saltan a la cifra ni un hueco vacío.
@@ -133,9 +133,9 @@ export function Amount({
       {parts.integer}
       {parts.fraction ? (
         centsSize < size ? (
-          <Text color={color} style={[{ fontSize: centsSize, letterSpacing: 0 }, inner]}>.{parts.fraction}</Text>
+          <Text color={color} style={[{ fontSize: centsSize, letterSpacing: 0 }, inner]}>{parts.decimal}{parts.fraction}</Text>
         ) : (
-          `.${parts.fraction}`
+          `${parts.decimal}${parts.fraction}`
         )
       ) : null}
     </Text>

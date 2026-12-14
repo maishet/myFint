@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Keyboard, TextInput } from "react-native";
 import { Text, View, XStack, useTheme } from "tamagui";
 import { getCurrencySymbol } from "../finance/currencies";
+import { localizeDecimal } from "../finance/formatAmount";
 import { sanitizeAmountInput } from "../forms";
 import { fontFace, textStyles } from "../theme/typography";
 import { FText } from "./FText";
@@ -45,13 +46,13 @@ export function BigAmountInput({
         {`${sign ?? ""}${getCurrencySymbol(currency)}`}
       </FText>
       <Text position="absolute" opacity={0} allowFontScaling={false} style={style} onLayout={(e) => setWidth(e.nativeEvent.layout.width)} pointerEvents="none">
-        {value || "0.00"}
+        {value || localizeDecimal("0.00")}
       </Text>
       <View>
         {/* El marcador va aparte: en Android el `placeholder` de un campo no usa la fuente `mono`. */}
         {value ? null : (
           <Text position="absolute" l={0} r={0} numberOfLines={1} allowFontScaling={false} color="$inkFaint" style={style} pointerEvents="none">
-            0.00
+            {localizeDecimal("0.00")}
           </Text>
         )}
         <TextInput

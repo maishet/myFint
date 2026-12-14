@@ -452,7 +452,7 @@ function SwipeableBalance({
           unavailable
             ? `${page.label}: ${t("states.errorTitle")}`
             : visible
-              ? `${page.label}: ${parts.sign}${parts.symbol} ${parts.integer.replaceAll(THIN_SPACE, "")}.${parts.fraction}${
+              ? `${page.label}: ${parts.sign}${parts.symbol} ${parts.integer.replaceAll(THIN_SPACE, "")}${parts.decimal}${parts.fraction}${
                   change != null && change !== 0
                     ? `, ${formatAmount(change, page.currency, { sign: "always" }).replaceAll(THIN_SPACE, "")} ${t("home.thisMonth")}`
                     : ""
@@ -496,7 +496,7 @@ function SwipeableBalance({
                   {THIN_SPACE}
                 </Text>
                 {parts.integer}
-                <Text allowFontScaling={false} style={{ ...cents, color: theme.slabMuted.val }}>.{parts.fraction}</Text>
+                <Text allowFontScaling={false} style={{ ...cents, color: theme.slabMuted.val }}>{parts.decimal}{parts.fraction}</Text>
               </Text>
             </Animated.View>
           ) : isHydrated ? (
@@ -575,7 +575,8 @@ function Dot({ active }: { active: boolean }) {
 function HeroAction({ label, icon, onPress, soon = false, wide = false }: { label: string; icon: ReactNode; onPress: () => void; soon?: boolean; wide?: boolean }) {
   const { t } = useTranslation();
   const badge = soon ? (
-    <View position="absolute" t={-8} self="center">
+    // Más ancho que la ficha de 46: con su ancho, "Em breve" salía cortado.
+    <View position="absolute" t={-8} l={-30} r={-30} items="center" pointerEvents="none">
       <SoonBadge onSlab />
     </View>
   ) : null;

@@ -16,7 +16,7 @@ describe('formatAmount', () => {
   })
 
   test('never quita el signo aunque sea negativo', () => {
-    expect(amountParts(-500, 'USD', { sign: 'never' })).toEqual({ sign: '', symbol: '$', integer: '500', fraction: '00' })
+    expect(amountParts(-500, 'USD', { sign: 'never' })).toEqual({ sign: '', symbol: '$', integer: '500', decimal: '.', fraction: '00' })
   })
 
   test('un valor no numérico se muestra como cero', () => {

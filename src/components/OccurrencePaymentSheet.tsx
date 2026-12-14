@@ -10,7 +10,7 @@ import { refreshFinance } from "../api/refreshFinance";
 import type { AccountOption, PaymentOccurrence } from "../api/types";
 import { getAccountTypeLabel } from "../finance/accountTypes";
 import { parseDateString, todayDateString } from "../finance/dates";
-import { formatAmount } from "../finance/formatAmount";
+import { formatAmount, localizeDecimal } from "../finance/formatAmount";
 import { getValidationMessage, parseDecimalInput, useSubmitValidation } from "../forms";
 import { getAppLocale } from "../i18n";
 import { AccountMonogram } from "../movement-form/AccountSheet";
@@ -71,7 +71,7 @@ export function OccurrencePaymentSheet({
 
   useEffect(() => {
     if (!open || !occurrence) return;
-    setAmount((occurrence.remainingAmount ?? 0).toFixed(2));
+    setAmount(localizeDecimal((occurrence.remainingAmount ?? 0).toFixed(2)));
     setAccountId("");
     setTransactionDate(todayDateString());
     setNote("");

@@ -8,6 +8,7 @@ import { useTheme, View, XStack, YStack } from "tamagui";
 import { categoryAccent } from "../finance/categoryTint";
 import { useCategoryHue } from "../finance/emojiHue";
 import { useThemeMode } from "../theme/ThemeMode";
+import { localizeDecimal } from "../finance/formatAmount";
 import { useSensitiveMoney } from "../privacy/useSensitiveMoney";
 import { COMPACT_FONT_SCALE, motion } from "../theme/tokens";
 import { fontFace } from "../theme/typography";
@@ -16,7 +17,7 @@ import type { CategoryRow } from "./logic";
 
 /** "32%" o "4.5%": entero cuando lo es, con un decimal si no. */
 function pct(value: number) {
-  return Number.isInteger(value) ? `${value}` : value.toFixed(1);
+  return Number.isInteger(value) ? `${value}` : localizeDecimal(value.toFixed(1));
 }
 
 /**

@@ -204,6 +204,9 @@ function TabButton({
         // La etiqueta es visual: el nombre ya va en `accessibilityLabel` del tab, así no se lee dos veces.
         <Text
           numberOfLines={1}
+          // "Movimentações" no cabe a 10px en el hueco de un teléfono normal: baja un poco en vez de cortarse.
+          adjustsFontSizeToFit
+          minimumFontScale={0.8}
           maxFontSizeMultiplier={COMPACT_FONT_SCALE}
           importantForAccessibility="no"
           accessibilityElementsHidden

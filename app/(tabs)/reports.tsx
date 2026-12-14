@@ -26,6 +26,7 @@ import { DataStateCard } from "../../src/components/DataStateCard";
 import { floatingTabBarHeight } from "../../src/components/FintTabBar";
 import { suggestedCategoryIcons } from "../../src/finance/categoryIcons";
 import { getCategoryLabel } from "../../src/finance/categoryLabels";
+import { localizeDecimal } from "../../src/finance/formatAmount";
 import type { ReportExportLabels, ReportExportOptions } from "../../src/finance/report-export";
 import { useCategoryIcons } from "../../src/finance/useCategoryIcons";
 import { getAppLocale } from "../../src/i18n";
@@ -760,7 +761,7 @@ function Change({ value, goodWhenUp, previousLabel }: { value: number | null; go
     <XStack items="center" gap={4} flexWrap="wrap">
       <Icon size={11} color={`$${tone}` as ColorTokens} strokeWidth={2.6} />
       <FText tone={tone} style={{ fontFamily: fontFace.mono[600], fontSize: 12, lineHeight: 16 }}>
-        {`${Math.abs(value)}%`}
+        {`${localizeDecimal(String(Math.abs(value)))}%`}
       </FText>
       <FText tone="slabMuted" style={{ fontSize: 12, lineHeight: 16 }}>
         {vs}

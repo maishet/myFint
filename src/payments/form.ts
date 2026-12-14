@@ -1,4 +1,5 @@
 import type { PaymentRule } from "../api/types";
+import { localizeDecimal } from "../finance/formatAmount";
 
 /**
  * Lógica pura del formulario de pago recurrente: las próximas fechas que se
@@ -63,5 +64,5 @@ export function amountText(value: number | null | undefined): string {
   if (value == null) return "";
   const text = String(value);
   const decimals = text.split(".")[1]?.length ?? 0;
-  return decimals > 2 ? text : value.toFixed(2);
+  return localizeDecimal(decimals > 2 ? text : value.toFixed(2));
 }
