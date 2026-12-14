@@ -20,7 +20,7 @@ export function SoonBadge({ onSlab = false }: { onSlab?: boolean }) {
       borderColor={onSlab ? "$glassSlabLine" : "$line"}
     >
       <Clock size={11} color={onSlab ? "$slabInk" : "$inkMuted"} strokeWidth={2.2} />
-      <FText tone={onSlab ? "slabInk" : "inkMuted"} style={{ fontFamily: fontFace.sans[600], fontSize: 11, lineHeight: 14 }}>
+      <FText numberOfLines={1} tone={onSlab ? "slabInk" : "inkMuted"} style={{ fontFamily: fontFace.sans[600], fontSize: 11, lineHeight: 14 }}>
         {t("comingSoon.badge")}
       </FText>
     </XStack>

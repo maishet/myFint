@@ -1,3 +1,4 @@
+import { groupThousands, numberSeparators } from "../finance/formatAmount";
 import { AMOUNT_MAX_DECIMALS } from "./validation";
 
 /**
@@ -35,10 +36,10 @@ export function amountInputValue(input: string): number {
   return Number.isFinite(n) ? n : 0;
 }
 
-/** Lo que se muestra: la parte entera con espacio fino de miles y los decimales tal cual se escribieron. */
+/** Lo que se muestra: la parte entera con los miles separados y los decimales tal cual se escribieron. */
 export function displayAmountInput(input: string): string {
   if (input === "") return "0";
   const [int, frac] = input.split(".");
-  const grouped = (int || "0").replace(/\B(?=(\d{3})+(?!\d))/g, " ");
-  return frac === undefined ? grouped : `${grouped}.${frac}`;
+  const grouped = groupThousands(int || "0");
+  return frac === undefined ? grouped : `${grouped}${numberSeparators().decimal}${frac}`;
 }

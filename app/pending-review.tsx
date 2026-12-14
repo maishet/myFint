@@ -29,6 +29,7 @@ import { DataStateCard } from "../src/components/DataStateCard";
 import { balanceCurrencies } from "../src/finance/accountBalances";
 import { getCategoryLabel } from "../src/finance/categoryLabels";
 import { parseDateString, todayDateString } from "../src/finance/dates";
+import { localizeDecimal } from "../src/finance/formatAmount";
 import { parseDecimalInput } from "../src/forms";
 import { getAppLocale } from "../src/i18n";
 import type { CapturedLocation } from "../src/location/captureLocation";
@@ -161,7 +162,7 @@ export default function PendingReviewScreen() {
     setHydratedId(detail.id);
     setMode(detail.transfer && detail.amount !== null && detail.currency ? "transfer" : "normal");
     setType(detail.type ?? "expense");
-    setAmount(detail.amount === null ? "" : detail.amount.toFixed(2));
+    setAmount(detail.amount === null ? "" : localizeDecimal(detail.amount.toFixed(2)));
     setDate(detail.transactionDate);
     setAccountId(detail.accountSuggestion?.id ?? "");
     setOriginId(detail.transfer?.originMatch?.accountId ?? "");

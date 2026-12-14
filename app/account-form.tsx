@@ -19,6 +19,7 @@ import { DataStateCard } from "../src/components/DataStateCard";
 import { UnsavedChangesDialog } from "../src/components/UnsavedChangesDialog";
 import { getAccountIcon, getAccountTypeLabel } from "../src/finance/accountTypes";
 import { getCurrencySymbol } from "../src/finance/currencies";
+import { localizeDecimal } from "../src/finance/formatAmount";
 import { getValidationMessage, parseDecimalInput, sanitizeAmountInput, useSubmitValidation } from "../src/forms";
 import { useUnsavedChangesGuard } from "../src/hooks/useUnsavedChangesGuard";
 import { useThemeMode } from "../src/theme/ThemeMode";
@@ -860,7 +861,7 @@ function MoneyField({ currency, value, onChange, label }: { currency: string; va
           value={value}
           onChangeText={(next) => onChange(sanitizeAmountInput(next))}
           keyboardType="decimal-pad"
-          placeholder="0.00"
+          placeholder={localizeDecimal("0.00")}
           accessibilityLabel={`${label} (${currency})`}
           style={{
             fontFamily: fontFace.mono[500],

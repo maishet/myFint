@@ -428,7 +428,7 @@ function WelcomeCards({ active }: { active: boolean }) {
               {THIN_SPACE}
             </Text>
             {worth.integer}
-            <Text style={{ fontSize: 21, color: PAPER_FAINT }}>.{worth.fraction}</Text>
+            <Text style={{ fontSize: 21, color: PAPER_FAINT }}>{worth.decimal}{worth.fraction}</Text>
           </Text>
           <XStack items="center" gap={6} mt={6}>
             <Enter from="pop" delay={1500}>
@@ -823,7 +823,7 @@ function PrivacyIllustration({ active }: { active: boolean }) {
             {symbol}
             {THIN_SPACE}
           </Text>
-          {hidden ? "••••••" : `${worth.integer}.${worth.fraction}`}
+          {hidden ? "••••••" : `${worth.integer}${worth.decimal}${worth.fraction}`}
         </Text>
         <View
           height={24}

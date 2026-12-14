@@ -13,7 +13,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { View, useTheme } from "tamagui";
 import { getCurrencySymbol } from "../finance/currencies";
-import { MINUS, THIN_SPACE } from "../finance/formatAmount";
+import { MINUS, numberSeparators, THIN_SPACE } from "../finance/formatAmount";
 import { displayAmountInput } from "../forms/amountInput";
 import { motion } from "../theme/tokens";
 import { fontFace } from "../theme/typography";
@@ -129,16 +129,17 @@ export function AmountDisplay({ input, currency = "PEN", kind = "expense", activ
   // El símbolo no es tabular ("S/" mide menos que dos dígitos): se mide en el dispositivo como el avance.
   const symbolEm = symbolWidth?.symbol === symbol ? symbolWidth.em : symbol.length * ADVANCE;
 
-  // Cada carácter con su posición en unidades de dígito. Los espacios de miles no cuentan como dígito, así un
-  // dígito conserva su clave (y su animación) aunque cambie la agrupación. El punto ocupa medio dígito.
+  // Cada carácter con su posición en unidades de dígito. Los separadores de miles no cuentan como dígito, así un
+  // dígito conserva su clave (y su animación) aunque cambie la agrupación. El punto y la coma ocupan medio dígito.
   const glyphs = useMemo(() => {
     if (empty) return { list: [{ key: "empty", ch: text, offset: 0 }], units: 1 };
     let digit = 0;
     let offset = 0;
+    const { group, decimal } = numberSeparators();
     const list = [...text].map((ch) => {
-      const isSpace = ch === THIN_SPACE;
-      const glyph = { key: isSpace ? `s${digit}` : `d${digit++}`, ch, offset };
-      offset += isSpace ? THIN_UNITS : ch === "." ? POINT_UNITS : 1;
+      const isGroup = ch === group;
+      const glyph = { key: isGroup ? `s${digit}` : `d${digit++}`, ch, offset };
+      offset += ch === THIN_SPACE ? THIN_UNITS : isGroup || ch === decimal ? POINT_UNITS : 1;
       return glyph;
     });
     return { list, units: offset };
