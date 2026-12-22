@@ -410,6 +410,8 @@ const monoFont = createSystemFont({
 export const config = createTamagui({
   ...defaultConfig,
   animations,
+  // En web la posición por defecto es `static`: lo que va en `position: absolute` se ubicaba respecto de la página.
+  ...(process.env.EXPO_OS === "web" ? { settings: { ...defaultConfig.settings, defaultPosition: "relative" as const } } : null),
   fonts: {
     ...defaultConfig.fonts,
     body: bodyFont,

@@ -33,6 +33,7 @@ import { financeApi } from "../src/api/finance";
 import { useAuth } from "../src/auth/AuthProvider";
 import { resolveDisplayName } from "../src/auth/displayName";
 import { changeAppLanguage, getAppLocale, type AppLanguage } from "../src/i18n";
+import { hasMaps, hasSystemNotifications } from "../src/config/platformFeatures";
 import { useLocationPreference } from "../src/location/LocationPreferenceProvider";
 import { useDailyReminders } from "../src/notifications/DailyRemindersProvider";
 import {
@@ -250,52 +251,58 @@ export default function SettingsScreen() {
             onPress={toggleAmountsVisibility}
             right={<Toggle value={!amountsVisible} onValueChange={toggleAmountsVisibility} accessibilityLabel={t("settingsScreen.hideAmounts")} />}
           />
-          <Item
-            icon={MapPin}
-            label={t("settings.locationCapture")}
-            detail={t("settingsScreen.locationDetail")}
-            onPress={() => setLocationEnabled(!locationEnabled)}
-            right={<Toggle value={locationEnabled} onValueChange={setLocationEnabled} accessibilityLabel={t("settings.locationCapture")} />}
-          />
+          {hasMaps ? (
+            <Item
+              icon={MapPin}
+              label={t("settings.locationCapture")}
+              detail={t("settingsScreen.locationDetail")}
+              onPress={() => setLocationEnabled(!locationEnabled)}
+              right={<Toggle value={locationEnabled} onValueChange={setLocationEnabled} accessibilityLabel={t("settings.locationCapture")} />}
+            />
+          ) : null}
         </Group>
 
-        <GroupTitle>{t("settings.notificationsSection")}</GroupTitle>
-        <Group>
-          <Item
-            icon={Bell}
-            label={t("settings.notifications")}
-            value={notificationsValue}
-            right={pushSyncing ? <FintSpinner color="$inkFaint" /> : "chevron"}
-            onPress={() => openSheet("notifications")}
-          />
-          <FintTimeField
-            hour={hour}
-            minute={minute}
-            onChange={(nextHour, nextMinute) => void changeReminderTime(nextHour, nextMinute)}
-            title={t("settings.dailyReminderTime")}
-            doneLabel={t("actions.done")}
-            renderTrigger={({ onPress }) => (
+        {hasSystemNotifications ? (
+          <>
+            <GroupTitle>{t("settings.notificationsSection")}</GroupTitle>
+            <Group>
               <Item
-                icon={Clock}
-                label={t("settingsScreen.dailyReminder")}
-                value={remindersEnabled ? reminderTime : undefined}
-                valueMono
-                tone={pushState === "granted" ? "default" : "dim"}
-                disabled={pushState !== "granted"}
-                // Encendido, tocar la fila cambia la hora; apagado, lo enciende.
-                onPress={() => (remindersEnabled ? onPress() : void enableReminders())}
-                right={
-                  <Toggle
-                    value={remindersEnabled}
-                    onValueChange={(next) => void (next ? enableReminders() : setRemindersEnabled(false))}
-                    disabled={pushState !== "granted"}
-                    accessibilityLabel={t("settingsScreen.dailyReminder")}
-                  />
-                }
+                icon={Bell}
+                label={t("settings.notifications")}
+                value={notificationsValue}
+                right={pushSyncing ? <FintSpinner color="$inkFaint" /> : "chevron"}
+                onPress={() => openSheet("notifications")}
               />
-            )}
-          />
-        </Group>
+              <FintTimeField
+                hour={hour}
+                minute={minute}
+                onChange={(nextHour, nextMinute) => void changeReminderTime(nextHour, nextMinute)}
+                title={t("settings.dailyReminderTime")}
+                doneLabel={t("actions.done")}
+                renderTrigger={({ onPress }) => (
+                  <Item
+                    icon={Clock}
+                    label={t("settingsScreen.dailyReminder")}
+                    value={remindersEnabled ? reminderTime : undefined}
+                    valueMono
+                    tone={pushState === "granted" ? "default" : "dim"}
+                    disabled={pushState !== "granted"}
+                    // Encendido, tocar la fila cambia la hora; apagado, lo enciende.
+                    onPress={() => (remindersEnabled ? onPress() : void enableReminders())}
+                    right={
+                      <Toggle
+                        value={remindersEnabled}
+                        onValueChange={(next) => void (next ? enableReminders() : setRemindersEnabled(false))}
+                        disabled={pushState !== "granted"}
+                        accessibilityLabel={t("settingsScreen.dailyReminder")}
+                      />
+                    }
+                  />
+                )}
+              />
+            </Group>
+          </>
+        ) : null}
 
         <GroupTitle>{t("settingsScreen.yourData")}</GroupTitle>
         <Group>

@@ -1,6 +1,9 @@
-export const ONBOARDING_SLIDES = ["welcome", "accounts", "payments", "privacy", "notifications"] as const;
+const ALL_SLIDES = ["welcome", "accounts", "payments", "privacy", "notifications"] as const;
+export type OnboardingSlide = (typeof ALL_SLIDES)[number];
+/** En web no hay avisos del sistema: el recorrido termina en "privacy". */
+export const ONBOARDING_SLIDES: readonly OnboardingSlide[] =
+  process.env.EXPO_OS === "web" ? ALL_SLIDES.filter((slide) => slide !== "notifications") : ALL_SLIDES;
 const SLIDE_COUNT = ONBOARDING_SLIDES.length;
-export type OnboardingSlide = (typeof ONBOARDING_SLIDES)[number];
 
 export type OnboardingAction = "start" | "next" | "enableNotifications" | "finish";
 

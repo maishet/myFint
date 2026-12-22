@@ -1,17 +1,13 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { useQueryClient } from '@tanstack/react-query'
-import { GoogleSignin, isErrorWithCode, isSuccessResponse, statusCodes } from '@react-native-google-signin/google-signin'
-import * as AppleAuthentication from 'expo-apple-authentication'
 import { AppState } from 'react-native'
 import { supabase } from './supabase'
-import { GOOGLE_SIGNIN_BASE_CONFIG } from './googleSignIn'
+import { signInWithApple, signInWithGoogle, signOutFromGoogle } from './socialSignIn'
 import { requestAndRegisterPushInstallation, unregisterPushInstallation } from '../notifications/pushNotifications'
 import { publishSession } from './sessionStore'
 import { reportDevice } from './deviceSession'
 import { fileSystemPersister } from '../providers/queryPersister'
-
-GoogleSignin.configure(GOOGLE_SIGNIN_BASE_CONFIG)
 
 interface AuthResult {
   error: Error | null
@@ -171,13 +167,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       },
       async signInWithGoogle() {
         signingIn.current = true
-        const result = await signInWithGoogleNative()
+        const result = await signInWithGoogle()
         if (result.error) signingIn.current = false
         return result
       },
       async signInWithApple() {
         signingIn.current = true
-        const result = await signInWithAppleNative()
+        const result = await signInWithApple()
         if (result.error) signingIn.current = false
         return result
       },
@@ -197,7 +193,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       },
       async signOut() {
         await unregisterPushInstallation().catch(() => undefined)
-        await GoogleSignin.signOut().catch(() => undefined)
+        await signOutFromGoogle()
         const { error } = await supabase.auth.signOut()
         if (error) {
           const { error: localError } = await supabase.auth.signOut({ scope: 'local' })
@@ -218,54 +214,6 @@ export function useAuth() {
   const value = useContext(AuthContext)
   if (!value) throw new Error('useAuth must be used inside AuthProvider')
   return value
-}
-
-async function signInWithGoogleNative(): Promise<AuthResult> {
-  try {
-    await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true })
-    const response = await GoogleSignin.signIn()
-    if (!isSuccessResponse(response)) return { error: null }
-
-    const idToken = response.data.idToken
-    if (!idToken) return { error: new Error('missing_google_id_token') }
-
-    const { error } = await supabase.auth.signInWithIdToken({ provider: 'google', token: idToken })
-    return { error }
-  } catch (error) {
-    if (isErrorWithCode(error) && error.code === statusCodes.SIGN_IN_CANCELLED) return { error: null }
-    return { error: error instanceof Error ? error : new Error(String(error)) }
-  }
-}
-
-async function signInWithAppleNative(): Promise<AuthResult> {
-  try {
-    const credential = await AppleAuthentication.signInAsync({
-      requestedScopes: [
-        AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
-        AppleAuthentication.AppleAuthenticationScope.EMAIL,
-      ],
-    })
-
-    const identityToken = credential.identityToken
-    if (!identityToken) return { error: new Error('missing_apple_identity_token') }
-
-    const { data, error } = await supabase.auth.signInWithIdToken({ provider: 'apple', token: identityToken })
-    if (error) return { error }
-
-    const displayName = [credential.fullName?.givenName, credential.fullName?.familyName].filter(Boolean).join(' ').trim()
-    if (displayName && !data.user?.user_metadata?.display_name) {
-      await supabase.auth.updateUser({ data: { display_name: displayName } }).catch(() => undefined)
-    }
-
-    return { error: null }
-  } catch (error) {
-    if (isAppleCancellation(error)) return { error: null }
-    return { error: error instanceof Error ? error : new Error(String(error)) }
-  }
-}
-
-function isAppleCancellation(error: unknown) {
-  return typeof error === 'object' && error !== null && (error as { code?: string }).code === 'ERR_REQUEST_CANCELED'
 }
 
 function logSessionExpiry(session: Session | null) {

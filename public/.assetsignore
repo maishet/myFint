@@ -1,0 +1,3 @@
+# Lo que no se publica en app.myfint.app: notas internas y archivos que solo usa Expo.
+.well-known
+metadata.json

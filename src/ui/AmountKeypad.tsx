@@ -1,6 +1,6 @@
 import { Delete } from "@tamagui/lucide-icons-2";
 import { useTranslation } from "react-i18next";
-import { Pressable } from "react-native";
+import { Platform, Pressable } from "react-native";
 import Animated, { interpolateColor, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { XStack, YStack, useTheme } from "tamagui";
 import { numberSeparators } from "../finance/formatAmount";
@@ -15,6 +15,12 @@ const ROWS: AmountKey[][] = [
   ["7", "8", "9"],
   [".", "0", "del"],
 ];
+
+/**
+ * En web `Pressable` espera 50 ms antes de `onPressIn` y, si el toque dura menos, no lo llama: se perdían dígitos al
+ * escribir rápido. `delayPressIn` solo existe en React Native Web.
+ */
+const NO_PRESS_DELAY = Platform.OS === "web" ? { delayPressIn: 0 } : null;
 
 export interface AmountKeypadProps {
   onKey: (key: AmountKey) => void;
@@ -58,6 +64,7 @@ function Key({ value, onKey, onClear }: { value: AmountKey; onKey: (k: AmountKey
 
   return (
     <Pressable
+      {...NO_PRESS_DELAY}
       style={{ flex: 1 }}
       accessibilityRole="keyboardkey"
       accessibilityLabel={isDelete ? t("amountKeypad.delete") : value === "." ? t("amountKeypad.decimal") : value}

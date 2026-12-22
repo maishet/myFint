@@ -54,7 +54,7 @@ function resolveAction(id: string, opts: NotifyOptions) {
   if (opts.detail && opts.detailLabel) {
     const title = opts.detailLabel;
     const body = opts.detail;
-    return { label: opts.detailLabel, onClick: () => Alert.alert(title, body) };
+    return { label: opts.detailLabel, onClick: () => (Platform.OS === "web" ? window.alert(`${title}\n\n${body}`) : Alert.alert(title, body)) };
   }
   return undefined;
 }

@@ -17,6 +17,7 @@ import { parseDateString, todayDateString, toDateString } from "../src/finance/d
 import { amountInputValue, applyAmountKey } from "../src/forms/amountInput";
 import { useUnsavedChangesGuard } from "../src/hooks/useUnsavedChangesGuard";
 import { describeLocationDetailed, getLastKnownPosition, getLocationPermissionState, type CapturedLocation } from "../src/location/captureLocation";
+import { hasMaps } from "../src/config/platformFeatures";
 import { useLocationPreference } from "../src/location/LocationPreferenceProvider";
 import { findSavedPlace, locationLines } from "../src/location/places";
 import { useSavedPlaces } from "../src/location/savedPlaces";
@@ -414,7 +415,7 @@ export default function TransactionFormScreen() {
       : date === yesterday
         ? t("movementForm.yesterday")
         : shortDay(parseDateString(date) ?? new Date(), locale);
-  const showLocation = kind !== "transfer" && (Boolean(location) || (locationPref.isHydrated && locationPref.enabled));
+  const showLocation = hasMaps && kind !== "transfer" && (Boolean(location) || (locationPref.isHydrated && locationPref.enabled));
 
   const ctaLabel = isPending
     ? t(isEditing ? "movementForm.updating" : "movementForm.saving")

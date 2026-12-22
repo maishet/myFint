@@ -18,13 +18,15 @@ import Animated, {
   useSharedValue,
   type SharedValue,
 } from "react-native-reanimated";
-import { useSafeAreaFrame, useSafeAreaInsets } from "react-native-safe-area-context";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, useTheme, View, XStack, YStack } from "tamagui";
 import { financeApi } from "../src/api/finance";
 import { getAccountRowIcon } from "../src/finance/accountTypes";
 import { amountParts, formatAmount, THIN_SPACE } from "../src/finance/formatAmount";
 import { getAppLocale, getCurrentAppLanguage } from "../src/i18n";
 import { shortDay } from "../src/movement-form/DateSheet";
+import { useScreenFrame } from "../src/ui/useScreenFrame";
+import { hasSystemNotifications } from "../src/config/platformFeatures";
 import { requestAndRegisterPushInstallation, type PushPermissionState } from "../src/notifications/pushNotifications";
 import { DemoRound, Enter, useAfter, useDemoCycle, useTween } from "../src/onboarding/demoMotion";
 import { ONBOARDING_SLIDES, primaryAction, slideAt, type OnboardingSlide } from "../src/onboarding/steps";
@@ -77,7 +79,7 @@ export default function OnboardingScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const insets = useSafeAreaInsets();
-  const { width, height } = useSafeAreaFrame();
+  const { width, height } = useScreenFrame();
   const { themeMode } = useThemeMode();
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
   const scrollX = useSharedValue(0);
@@ -85,7 +87,7 @@ export default function OnboardingScreen() {
   const [pushState, setPushState] = useState<PushState>(null);
   const [isRequestingPush, setIsRequestingPush] = useState(false);
   const last = ONBOARDING_SLIDES.length - 1;
-  const action = primaryAction(index, pushState !== null);
+  const action = primaryAction(index, !hasSystemNotifications || pushState !== null);
 
   const completeMutation = useMutation({
     mutationFn: async () => {
@@ -214,7 +216,7 @@ export default function OnboardingScreen() {
         <PageDots scrollX={scrollX} width={width} />
         <YStack gap={6}>
           <PrimaryButton scrollX={scrollX} width={width} label={primaryLabel} busy={busy} onSlab={index === 0} icon={null} onPress={onPrimary} />
-          {index === last ? (
+          {hasSystemNotifications && index === last ? (
             pushState === null ? (
               <FintButton variant="ghost" pending={busy} onPress={() => setPushState("skipped")}>
                 {t("onboardingScreen.notNow")}

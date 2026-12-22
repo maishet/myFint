@@ -1,3 +1,4 @@
+import { Platform } from "react-native";
 import { ArrowDown, ArrowLeftRight, ArrowUp, ChevronRight, Download, HelpCircle, Inbox, Mail, RefreshCw, Settings, Tag, Upload } from "@tamagui/lucide-icons-2";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter, type Href } from "expo-router";
@@ -15,6 +16,9 @@ import { fontFace } from "../theme/typography";
 import { isComingSoon, isHidden } from "../config/comingSoon";
 import { FintSheet, FText, ListRow, PressableScale, SHEET_OUT_MS, SoonBadge, useComingSoon, useNotify } from "../ui";
 import { haptics } from "../ui/haptics";
+
+// En web `flex: 1` parte de altura 0 y el texto de dos líneas se salía de la tarjeta.
+const CARD_FILL = Platform.OS === "web" ? { grow: 1 } : { flex: 1 };
 
 interface SheetProps {
   open: boolean;
@@ -123,7 +127,7 @@ function KindTile({
           <ChevronRight size={20} color="$slabInk" strokeWidth={2} />
         </XStack>
       ) : (
-        <YStack flex={1} minH={124} p={16} gap={12} justify="space-between" rounded={20} bg="$surface">
+        <YStack {...CARD_FILL} minH={124} p={16} gap={12} justify="space-between" rounded={20} bg="$surface">
           <View width={40} height={40} rounded={999} bg="$canvas" items="center" justify="center">
             {icon}
           </View>
