@@ -173,6 +173,7 @@ export const financeApi = {
   createPendingFromCapture: (captures: CaptureItemInput[], displayName: string | null) => apiRequest<CreateFromCaptureResult>('/api/pending-movements/from-capture', { method: 'POST', headers: { 'Idempotency-Key': idempotencyKey() }, body: JSON.stringify({ captures, profileHints: { displayName } }) }),
   createTransfer: (input: CreateTransferInput) => apiRequest<TransferResult>('/api/transfers', { method: 'POST', headers: { 'Idempotency-Key': idempotencyKey() }, body: JSON.stringify(input) }),
   reverseTransfer: (transferGroupId: string) => apiRequest<TransferReverseResult>(`/api/transfers/${transferGroupId}/reverse`, { method: 'POST' }),
+  getWebPushKey: () => apiRequest<{ publicKey: string | null }>('/api/push/web-key'),
   upsertPushInstallation: (installationId: string, input: PushInstallationInput) => apiRequest<{ id: string }>(`/api/push/installations/${installationId}`, { method: 'PUT', body: JSON.stringify(input) }),
   deletePushInstallation: (installationId: string) => apiRequest<{ id: string | null }>(`/api/push/installations/${installationId}`, { method: 'DELETE' }),
   connectGmailNative: (serverAuthCode: string) => apiRequest<GmailNativeOAuthResult>('/api/integrations/gmail/oauth/native-callback', { method: 'POST', body: JSON.stringify({ serverAuthCode }) }),

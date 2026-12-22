@@ -638,12 +638,10 @@ export type ConfirmPendingInput =
       formattedAddress?: string
     }
 
-export interface PushInstallationInput {
-  expoPushToken: string
-  platform: 'android' | 'ios'
-  locale: string
-  timezone: string
-}
+export type PushInstallationInput = { locale: string; timezone: string } & (
+  | { platform: 'android' | 'ios'; expoPushToken: string }
+  | { platform: 'web'; subscription: { endpoint: string; keys: { p256dh: string; auth: string } } }
+)
 
 export interface ConfirmPendingResult {
   id: string

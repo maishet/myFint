@@ -55,6 +55,8 @@ export function LocationEditSheet({
   const [draft, setDraft] = useState<CapturedLocation | null>(value)
   const [isLocating, setIsLocating] = useState(false)
   const [isResolvingAddress, setIsResolvingAddress] = useState(false)
+  // En web el mapa termina donde empieza el panel de abajo: el logo de Google va ahí y tiene que quedar a la vista.
+  const [mapBottom, setMapBottom] = useState(0)
   const search = useLocationSearch(open)
   useHoldModal(open)
 
@@ -158,32 +160,34 @@ export function LocationEditSheet({
     <Sheet modal={!inline} open={open} onOpenChange={onOpenChange} snapPoints={[100]} snapPointsMode="percent" dismissOnSnapToBottom={false} zIndex={110_000}>
       <Sheet.Overlay bg="rgba(0,0,0,0.4)" />
       <Sheet.Frame bg="$background" p={0}>
-        {/* El estilo del mapa sigue la apariencia de la app, no la del sistema; Google solo lo lee al crear el mapa. */}
-        <MapView
-          key={themeMode}
-          ref={mapRef}
-          userInterfaceStyle={themeMode}
-          style={StyleSheet.absoluteFill}
-          provider={Platform.OS === 'android' ? PROVIDER_GOOGLE : undefined}
-          initialRegion={regionFor((value ?? FALLBACK_CENTER).latitude, (value ?? FALLBACK_CENTER).longitude, MAP_ZOOM)}
-          onMapReady={handleMapReady}
-          onRegionChangeComplete={handleRegionChangeComplete}
-          rotateEnabled={false}
-          pitchEnabled={false}
-          showsCompass={false}
-          toolbarEnabled={false}
-        />
+        <YStack position="absolute" t={0} l={0} r={0} b={mapBottom}>
+          {/* El estilo del mapa sigue la apariencia de la app, no la del sistema; Google solo lo lee al crear el mapa. */}
+          <MapView
+            key={themeMode}
+            ref={mapRef}
+            userInterfaceStyle={themeMode}
+            style={StyleSheet.absoluteFill}
+            provider={Platform.OS === 'android' ? PROVIDER_GOOGLE : undefined}
+            initialRegion={regionFor((value ?? FALLBACK_CENTER).latitude, (value ?? FALLBACK_CENTER).longitude, MAP_ZOOM)}
+            onMapReady={handleMapReady}
+            onRegionChangeComplete={handleRegionChangeComplete}
+            rotateEnabled={false}
+            pitchEnabled={false}
+            showsCompass={false}
+            toolbarEnabled={false}
+          />
 
-        {/* La punta del pin (la cara de la persona) cae en el centro del mapa; el aviso va encima. */}
-        <YStack position="absolute" l="50%" t="50%" ml={-7} mt={-2.5} width={14} height={5} rounded={999} bg="rgba(0,0,0,0.22)" pointerEvents="none" />
-        <YStack position="absolute" l="50%" t="50%" ml={-PIN_SIZE / 2} mt={-(PIN_SIZE + USER_PIN_TIP)} pointerEvents="none">
-          <UserMapPin size={PIN_SIZE} />
-        </YStack>
-        <YStack position="absolute" l={0} r={0} t="50%" mt={-(PIN_SIZE + USER_PIN_TIP + 36)} items="center" pointerEvents="none">
-          <YStack bg="$glass" borderWidth={1} borderColor="$glassLine" px="$2.5" py="$1" rounded={999}>
-            <Paragraph color="$ink" fontSize={11} fontWeight="600">
-              {t('location.dragHint')}
-            </Paragraph>
+          {/* La punta del pin (la cara de la persona) cae en el centro del mapa; el aviso va encima. */}
+          <YStack position="absolute" l="50%" t="50%" ml={-7} mt={-2.5} width={14} height={5} rounded={999} bg="rgba(0,0,0,0.22)" pointerEvents="none" />
+          <YStack position="absolute" l="50%" t="50%" ml={-PIN_SIZE / 2} mt={-(PIN_SIZE + USER_PIN_TIP)} pointerEvents="none">
+            <UserMapPin size={PIN_SIZE} />
+          </YStack>
+          <YStack position="absolute" l={0} r={0} t="50%" mt={-(PIN_SIZE + USER_PIN_TIP + 36)} items="center" pointerEvents="none">
+            <YStack bg="$glass" borderWidth={1} borderColor="$glassLine" px="$2.5" py="$1" rounded={999}>
+              <Paragraph color="$ink" fontSize={11} fontWeight="600">
+                {t('location.dragHint')}
+              </Paragraph>
+            </YStack>
           </YStack>
         </YStack>
 
@@ -288,6 +292,7 @@ export function LocationEditSheet({
           l={0}
           r={0}
           b={0}
+          onLayout={Platform.OS === 'web' ? (event) => setMapBottom(event.nativeEvent.layout.height) : undefined}
           bg="$card"
           style={{ borderTopLeftRadius: 24, borderTopRightRadius: 24 }}
           px="$4"

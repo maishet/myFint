@@ -33,7 +33,7 @@ import { financeApi } from "../src/api/finance";
 import { useAuth } from "../src/auth/AuthProvider";
 import { resolveDisplayName } from "../src/auth/displayName";
 import { changeAppLanguage, getAppLocale, type AppLanguage } from "../src/i18n";
-import { hasMaps, hasSystemNotifications } from "../src/config/platformFeatures";
+import { hasDailyReminder, hasMaps, hasSystemNotifications } from "../src/config/platformFeatures";
 import { useLocationPreference } from "../src/location/LocationPreferenceProvider";
 import { useDailyReminders } from "../src/notifications/DailyRemindersProvider";
 import {
@@ -167,7 +167,7 @@ export default function SettingsScreen() {
     setPushState("undetermined");
     if (remindersEnabled) void setRemindersEnabled(false);
     setSheet(null);
-    await unregisterPushInstallation().catch(() => undefined);
+    await unregisterPushInstallation({ turnedOff: true }).catch(() => undefined);
   };
 
   const displayName = resolveDisplayName(session) ?? "My Fint";
@@ -273,33 +273,35 @@ export default function SettingsScreen() {
                 right={pushSyncing ? <FintSpinner color="$inkFaint" /> : "chevron"}
                 onPress={() => openSheet("notifications")}
               />
-              <FintTimeField
-                hour={hour}
-                minute={minute}
-                onChange={(nextHour, nextMinute) => void changeReminderTime(nextHour, nextMinute)}
-                title={t("settings.dailyReminderTime")}
-                doneLabel={t("actions.done")}
-                renderTrigger={({ onPress }) => (
-                  <Item
-                    icon={Clock}
-                    label={t("settingsScreen.dailyReminder")}
-                    value={remindersEnabled ? reminderTime : undefined}
-                    valueMono
-                    tone={pushState === "granted" ? "default" : "dim"}
-                    disabled={pushState !== "granted"}
-                    // Encendido, tocar la fila cambia la hora; apagado, lo enciende.
-                    onPress={() => (remindersEnabled ? onPress() : void enableReminders())}
-                    right={
-                      <Toggle
-                        value={remindersEnabled}
-                        onValueChange={(next) => void (next ? enableReminders() : setRemindersEnabled(false))}
-                        disabled={pushState !== "granted"}
-                        accessibilityLabel={t("settingsScreen.dailyReminder")}
-                      />
-                    }
-                  />
-                )}
-              />
+              {hasDailyReminder ? (
+                <FintTimeField
+                  hour={hour}
+                  minute={minute}
+                  onChange={(nextHour, nextMinute) => void changeReminderTime(nextHour, nextMinute)}
+                  title={t("settings.dailyReminderTime")}
+                  doneLabel={t("actions.done")}
+                  renderTrigger={({ onPress }) => (
+                    <Item
+                      icon={Clock}
+                      label={t("settingsScreen.dailyReminder")}
+                      value={remindersEnabled ? reminderTime : undefined}
+                      valueMono
+                      tone={pushState === "granted" ? "default" : "dim"}
+                      disabled={pushState !== "granted"}
+                      // Encendido, tocar la fila cambia la hora; apagado, lo enciende.
+                      onPress={() => (remindersEnabled ? onPress() : void enableReminders())}
+                      right={
+                        <Toggle
+                          value={remindersEnabled}
+                          onValueChange={(next) => void (next ? enableReminders() : setRemindersEnabled(false))}
+                          disabled={pushState !== "granted"}
+                          accessibilityLabel={t("settingsScreen.dailyReminder")}
+                        />
+                      }
+                    />
+                  )}
+                />
+              ) : null}
             </Group>
           </>
         ) : null}
@@ -510,7 +512,7 @@ function NotificationsSheet({
         <FText tone="inkMuted" style={{ fontSize: 14, lineHeight: 21 }}>
           {body}
         </FText>
-        {state === "unsupported" ? null : state === "granted" ? (
+        {state === "unsupported" || (state === "denied" && Platform.OS === "web") ? null : state === "granted" ? (
           <FintButton variant="outlined" pending={pending} onPress={onTurnOff}>
             {t("settingsScreen.notifSheet.turnOff")}
           </FintButton>
