@@ -156,8 +156,9 @@ export function LocationEditSheet({
 
   const { primary, secondary } = splitAddress(draft?.formattedAddress ?? null)
 
+  // `disableDrag`: el arrastre es del mapa. Sin esto, en web la hoja se movía con el dedo a la vez que el mapa.
   return (
-    <Sheet modal={!inline} open={open} onOpenChange={onOpenChange} snapPoints={[100]} snapPointsMode="percent" dismissOnSnapToBottom={false} zIndex={110_000}>
+    <Sheet modal={!inline} open={open} onOpenChange={onOpenChange} snapPoints={[100]} snapPointsMode="percent" dismissOnSnapToBottom={false} disableDrag zIndex={110_000}>
       <Sheet.Overlay bg="rgba(0,0,0,0.4)" />
       <Sheet.Frame bg="$background" p={0}>
         <YStack position="absolute" t={0} l={0} r={0} b={mapBottom}>

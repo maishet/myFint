@@ -5,6 +5,9 @@ import { loadGoogleMaps } from './googleMaps'
 
 export const PROVIDER_GOOGLE = 'google'
 
+// Cuánto del mapa tiene que verse para crearlo. Con 0 bastaría tocar el borde, y así queda una hoja cerrada.
+const VISIBLE = 0.05
+
 // La misma cuenta que `regionFor`: una región de `360 / 2^zoom` grados.
 const zoomFor = (region) => Math.log2(360 / region.longitudeDelta)
 
@@ -92,10 +95,10 @@ const MapView = forwardRef(function MapView(props, ref) {
 
     // Google cobra por mapa creado: el de una hoja cerrada no se crea hasta que se ve.
     const observer = new IntersectionObserver((entries) => {
-      if (!entries.some((entry) => entry.isIntersecting)) return
+      if (!entries.some((entry) => entry.intersectionRatio >= VISIBLE)) return
       observer.disconnect()
       create().catch((error) => console.warn('[My Fint Maps]', error.message))
-    })
+    }, { threshold: VISIBLE })
     observer.observe(host)
 
     const byPerson = () => {
