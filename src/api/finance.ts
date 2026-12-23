@@ -176,6 +176,7 @@ export const financeApi = {
   getWebPushKey: () => apiRequest<{ publicKey: string | null }>('/api/push/web-key'),
   upsertPushInstallation: (installationId: string, input: PushInstallationInput) => apiRequest<{ id: string }>(`/api/push/installations/${installationId}`, { method: 'PUT', body: JSON.stringify(input) }),
   deletePushInstallation: (installationId: string) => apiRequest<{ id: string | null }>(`/api/push/installations/${installationId}`, { method: 'DELETE' }),
+  setDailyReminder: (installationId: string, time: string | null) => apiRequest<{ time: string | null }>(`/api/push/installations/${installationId}/daily-reminder`, { method: 'PUT', body: JSON.stringify({ time }) }),
   connectGmailNative: (serverAuthCode: string) => apiRequest<GmailNativeOAuthResult>('/api/integrations/gmail/oauth/native-callback', { method: 'POST', body: JSON.stringify({ serverAuthCode }) }),
   listGmailSources: () => apiRequest<GmailSource[]>('/api/integrations/sources/gmail'),
   updateGmailSource: (id: string, input: GmailSourceConfigInput) => apiRequest<{ id: string; labelIds: string[]; senderFilters: string[] }>(`/api/integrations/sources/gmail/${id}/config`, { method: 'PUT', body: JSON.stringify(input) }),

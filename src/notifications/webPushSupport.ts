@@ -5,3 +5,10 @@
 export function supportsWebPush(): boolean {
   return typeof window !== 'undefined' && 'Notification' in window && 'PushManager' in window && 'serviceWorker' in navigator
 }
+
+export const turnedOffKey = 'fint-push-turned-off'
+
+/** El navegador deja avisar y la persona no los apagó en la app. */
+export function isPushAllowed(): boolean {
+  return supportsWebPush() && Notification.permission === 'granted' && !localStorage.getItem(turnedOffKey)
+}

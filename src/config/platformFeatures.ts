@@ -7,5 +7,3 @@ const isWeb = Platform.OS === "web";
 export const hasMaps = !isWeb || Boolean(process.env.EXPO_PUBLIC_GOOGLE_MAPS_WEB_KEY);
 /** Avisos con la app cerrada. En web depende del navegador: en iPhone, solo en la app agregada a la pantalla de inicio. */
 export const hasSystemNotifications = !isWeb || supportsWebPush();
-/** El recordatorio diario lo programa el teléfono: en web no existe. */
-export const hasDailyReminder = !isWeb;

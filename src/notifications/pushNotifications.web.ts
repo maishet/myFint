@@ -1,7 +1,7 @@
 import type { Router } from 'expo-router'
 import { financeApi } from '../api/finance'
 import i18n, { getAppLocale } from '../i18n'
-import { supportsWebPush } from './webPushSupport'
+import { isPushAllowed, supportsWebPush, turnedOffKey } from './webPushSupport'
 
 /**
  * Avisos en web: los manda el servidor con Web Push y los muestra `public/sw.js`, aunque la app esté cerrada. La misma
@@ -9,7 +9,6 @@ import { supportsWebPush } from './webPushSupport'
  */
 const installationKey = 'fint-push-installation-id'
 const installationRegisteredKey = 'fint-push-installation-registered'
-const turnedOffKey = 'fint-push-turned-off'
 
 /** El aviso que abrió la app. Se lee al cargar, antes de que el arranque cambie la dirección. */
 let openedWith = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('aviso')
@@ -54,7 +53,7 @@ export async function requestAndRegisterPushInstallation(): Promise<PushPermissi
 }
 
 export async function registerPushInstallation(): Promise<string | null> {
-  if (!supportsWebPush() || Notification.permission !== 'granted' || localStorage.getItem(turnedOffKey)) return null
+  if (!isPushAllowed()) return null
   const installationId = await getInstallationId()
   if (!installationId) return null
   try {
@@ -135,7 +134,7 @@ export function attachNotificationResponseListener(router: Router) {
 
 export async function configureNotificationChannels() {}
 
-/** El recordatorio diario lo programa el propio teléfono: en web no hay cómo. */
+/** `expo-notifications` no funciona en web. */
 export async function loadNotifications() {
   return null
 }

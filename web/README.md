@@ -7,8 +7,8 @@ el bundle web: `metro.config.js` lo aplica cuando la plataforma es `web`. Androi
 - `shims/`: reemplazos de módulos nativos y del runtime de JSX (convierte estilos de React Native a CSS en los
   componentes de Tamagui, que en el navegador no aceptan listas de estilos).
 - En `src/`, los archivos `.web.ts(x)` son la versión web del módulo del mismo nombre.
-- `src/config/platformFeatures.ts` dice qué existe en web y con qué condición. El recordatorio diario no existe: lo programa
-  el teléfono.
+- `src/config/platformFeatures.ts` dice qué existe en web y con qué condición. El recordatorio diario lo manda el
+  servidor (en Android e iOS lo programa el teléfono).
 - `shims/react-native-maps.js`: el mapa, con Google Maps para navegadores. Necesita `EXPO_PUBLIC_GOOGLE_MAPS_WEB_KEY` en el
   `.env` al generar el sitio; sin ella, la app oculta el mapa. Es una clave pública (viaja en el sitio): en Google Cloud va
   restringida a `https://app.myfint.app/*` y a Maps JavaScript API y Geocoding API.
