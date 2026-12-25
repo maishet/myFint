@@ -23,6 +23,40 @@ export interface GeocodedPlace {
   region?: string | null;
 }
 
+/** Lo que se usa de un resultado del geocodificador de Google. */
+export interface GoogleGeocodeResult {
+  types: string[];
+  formatted_address: string;
+  address_components: { long_name: string; types: string[] }[];
+}
+
+/** El resultado de Google (versión web) con la forma que devuelve el geocodificador del teléfono. */
+export function placeFromGoogle(results: GoogleGeocodeResult[]): GeocodedPlace | null {
+  // El primero es el más preciso, salvo el "plus code" ("W2XJ+8Q"), que no le dice nada a la persona.
+  const best = results.find((result) => !result.types.includes("plus_code"));
+  if (!best) return null;
+  const part = (...types: string[]) => {
+    for (const type of types) {
+      const found = best.address_components.find((component) => component.types.includes(type));
+      if (found) return found.long_name;
+    }
+    return null;
+  };
+  const street = part("route");
+  const streetNumber = part("street_number");
+  const city = part("locality", "administrative_area_level_3", "administrative_area_level_2");
+  const district = part("neighborhood", "sublocality_level_1", "sublocality");
+  const named = part("point_of_interest", "establishment", "premise");
+  return {
+    name: street && streetNumber ? `${street} ${streetNumber}` : (named ?? (street ? null : best.formatted_address.split(",")[0]!.trim())),
+    street,
+    streetNumber,
+    district: district === city ? null : district,
+    city,
+    region: part("administrative_area_level_1"),
+  };
+}
+
 /** La dirección en tres niveles a partir de la respuesta del geocodificador. */
 export function addressParts(place: GeocodedPlace): AddressParts {
   const street = [place.street, place.streetNumber].filter(Boolean).join(" ") || null;

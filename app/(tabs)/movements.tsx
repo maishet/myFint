@@ -44,6 +44,8 @@ import { Amount, Chip, FintButton, FintConfirmDialog, FintLottie, FintSheet, Fin
 import { AmountSkeleton } from "../../src/ui/AmountSkeleton";
 import { useNotify } from "../../src/ui/notify";
 import { detailParams } from "../../src/movements/detailParams";
+import { DesktopColumn } from "../../src/desktop/DesktopColumn";
+import { useDesktop } from "../../src/ui/useDesktop";
 
 const PAGE_SIZE = 30;
 const FILTERS: MovementFilter[] = ["all", "expense", "income", "transfer"];
@@ -75,6 +77,7 @@ function capitalize(text: string) {
  * movimiento y revertir un pago o una transferencia.
  */
 export default function MovementsScreen() {
+  const { wide } = useDesktop();
   const showSoon = useComingSoon();
   const { t, i18n } = useTranslation();
   const locale = getAppLocale(i18n.resolvedLanguage);
@@ -431,45 +434,63 @@ export default function MovementsScreen() {
     </YStack>
   );
 
+  const list = (
+    <FlashList
+      ref={listRef}
+      data={entries}
+      keyExtractor={(e) => e.key}
+      getItemType={(e) => e.type}
+      renderItem={renderItem}
+      stickyHeaderIndices={sticky}
+      ListHeaderComponent={wide ? undefined : header}
+      ListEmptyComponent={empty}
+      ListFooterComponent={
+        movementsQuery.isFetchingNextPage ? (
+          <YStack py={space[4]} items="center">
+            <FintSpinner color="$ink" />
+          </YStack>
+        ) : null
+      }
+      contentContainerStyle={{ paddingBottom: floatingTabBarHeight(insets.bottom) + space[4] }}
+      keyboardShouldPersistTaps="handled"
+      refreshControl={
+        <RefreshControl
+          // Solo cuando la persona tira: las recargas en segundo plano (al volver a la pestaña) no muestran spinner.
+          refreshing={pulling}
+          onRefresh={() => {
+            setPulling(true);
+            void Promise.all([movementsQuery.refetch(), pendingSummaryQuery.refetch()]).finally(() => setPulling(false));
+          }}
+          tintColor={theme.ink.val}
+          colors={[theme.ink.val]}
+          progressBackgroundColor={theme.surface.val}
+        />
+      }
+      onEndReached={() => {
+        if (movementsQuery.hasNextPage && !movementsQuery.isFetchingNextPage) void movementsQuery.fetchNextPage();
+      }}
+      onEndReachedThreshold={0.4}
+    />
+  );
+
   return (
     // La lista empieza bajo la barra de estado: así el encabezado de día pegado queda debajo de ella y no detrás.
     <YStack flex={1} bg="$canvas" pt={insets.top}>
-      <FlashList
-        ref={listRef}
-        data={entries}
-        keyExtractor={(e) => e.key}
-        getItemType={(e) => e.type}
-        renderItem={renderItem}
-        stickyHeaderIndices={sticky}
-        ListHeaderComponent={header}
-        ListEmptyComponent={empty}
-        ListFooterComponent={
-          movementsQuery.isFetchingNextPage ? (
-            <YStack py={space[4]} items="center">
-              <FintSpinner color="$ink" />
-            </YStack>
-          ) : null
-        }
-        contentContainerStyle={{ paddingBottom: floatingTabBarHeight(insets.bottom) + space[4] }}
-        keyboardShouldPersistTaps="handled"
-        refreshControl={
-          <RefreshControl
-            // Solo cuando la persona tira: las recargas en segundo plano (al volver a la pestaña) no muestran spinner.
-            refreshing={pulling}
-            onRefresh={() => {
-              setPulling(true);
-              void Promise.all([movementsQuery.refetch(), pendingSummaryQuery.refetch()]).finally(() => setPulling(false));
-            }}
-            tintColor={theme.ink.val}
-            colors={[theme.ink.val]}
-            progressBackgroundColor={theme.surface.val}
-          />
-        }
-        onEndReached={() => {
-          if (movementsQuery.hasNextPage && !movementsQuery.isFetchingNextPage) void movementsQuery.fetchNextPage();
-        }}
-        onEndReachedThreshold={0.4}
-      />
+      <DesktopColumn maxWidth={wide ? 1180 : 760}>
+        {wide ? (
+          // Escritorio: el mes y los filtros quedan fijos a la izquierda y la lista corre a la derecha.
+          <XStack flex={1} minH={0} gap={space[6]}>
+            <ScrollView style={{ width: 420, flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ paddingBottom: space[6] }}>
+              {header}
+            </ScrollView>
+            <View flex={1} minW={0}>
+              {list}
+            </View>
+          </XStack>
+        ) : (
+          list
+        )}
+      </DesktopColumn>
 
       <FintSheet open={sheet === "month"} onClose={() => setSheet(null)} title={t("movementsTab.month")} subtitle={t("movementsTab.monthHint")}>
         <MonthGrid

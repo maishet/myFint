@@ -1,0 +1,18 @@
+{
+  "id": "/",
+  "name": "My Fint",
+  "short_name": "My Fint",
+  "description": "Dinero claro, mente tranquila.",
+  "lang": "es",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FFC629",
+  "theme_color": "#FFC629",
+  "categories": ["finance"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

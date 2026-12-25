@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from '../auth/AuthProvider'
-import { cancelDailyReminder, isDailyReminderSchedulable, REMINDER_HOUR, REMINDER_MINUTE, scheduleDailyReminder } from './dailyReminders'
+import { cancelDailyReminder, KEEPS_PREVIOUS_ON_FAILURE, REMINDER_HOUR, REMINDER_MINUTE, restoreDailyReminder, scheduleDailyReminder } from './dailyReminders'
 import {
   getStoredDailyReminderTime,
   getStoredDailyRemindersEnabled,
@@ -13,10 +13,10 @@ type DailyRemindersContextValue = {
   enabled: boolean
   hour: number
   minute: number
-  /** Resuelve `false` si no se pudo programar el recordatorio (queda apagado). */
+  /** Resuelve `false` si no se pudo cambiar: al encender queda apagado, y al apagar sigue encendido. */
   setEnabled: (enabled: boolean) => Promise<boolean>
   toggle: () => void
-  /** Resuelve `false` si el recordatorio estaba activo y no se pudo reprogramar (queda apagado). */
+  /** Resuelve `false` si estaba activo y no se pudo reprogramar: queda apagado o, en web, con la hora anterior. */
   setReminderTime: (hour: number, minute: number) => Promise<boolean>
 }
 
@@ -54,10 +54,7 @@ export function DailyRemindersProvider({ children }: { children: React.ReactNode
         const display = time ?? { hour: new Date().getHours(), minute: new Date().getMinutes() }
         setHourState(display.hour)
         setMinuteState(display.minute)
-        const scheduled =
-          wanted &&
-          (await isDailyReminderSchedulable()) &&
-          (await scheduleDailyReminder(display.hour, display.minute).catch(() => false))
+        const scheduled = wanted && (await restoreDailyReminder(display.hour, display.minute))
         if (wanted && !scheduled) await storeDailyRemindersEnabled(userId, false).catch(() => undefined)
         if (!active) return
         setEnabledState(scheduled)
@@ -75,8 +72,12 @@ export function DailyRemindersProvider({ children }: { children: React.ReactNode
     setEnabledState(next)
     if (userId) storeDailyRemindersEnabled(userId, next).catch(() => undefined)
     if (!next) {
-      cancelDailyReminder().catch(() => undefined)
-      return true
+      const cancelled = await cancelDailyReminder().then(() => true, () => !KEEPS_PREVIOUS_ON_FAILURE)
+      if (!cancelled) {
+        setEnabledState(true)
+        if (userId) storeDailyRemindersEnabled(userId, true).catch(() => undefined)
+      }
+      return cancelled
     }
     let nextHour = hour
     let nextMinute = minute
@@ -104,7 +105,11 @@ export function DailyRemindersProvider({ children }: { children: React.ReactNode
     if (userId) storeDailyReminderTime(userId, nextHour, nextMinute).catch(() => undefined)
     if (!enabled) return true
     const scheduled = await scheduleDailyReminder(nextHour, nextMinute).catch(() => false)
-    if (!scheduled) {
+    if (!scheduled && KEEPS_PREVIOUS_ON_FAILURE) {
+      setHourState(hour)
+      setMinuteState(minute)
+      if (userId) storeDailyReminderTime(userId, hour, minute).catch(() => undefined)
+    } else if (!scheduled) {
       setEnabledState(false)
       if (userId) storeDailyRemindersEnabled(userId, false).catch(() => undefined)
     }

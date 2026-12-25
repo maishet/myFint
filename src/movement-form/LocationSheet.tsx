@@ -37,6 +37,8 @@ const PIN_SIZE = 38;
 const MAP_MOUNT_DELAY_MS = 450;
 /** Lima, para no abrir en medio del océano si todavía no hay ubicación. */
 const FALLBACK_CENTER = { latitude: -12.0464, longitude: -77.0428 };
+/** En web, lo que va abajo sobre el mapa sube para no tapar el logo de Google, que tiene que quedar a la vista. */
+const MAP_FOOTER = Platform.OS === "web" ? 32 : 10;
 /** Lo que se ve del formulario arriba de la hoja. */
 const PEEK = 52;
 
@@ -374,7 +376,7 @@ export function LocationSheet({ open, onClose, value, suggestion, context, onSav
                       <UserMapPin size={PIN_SIZE} />
                     </Animated.View>
                   </View>
-                  <XStack position="absolute" b={10} l={12} height={28} px={12} items="center" rounded={999} bg="$glass" borderWidth={1} borderColor="$glassLine" pointerEvents="none">
+                  <XStack position="absolute" b={MAP_FOOTER} l={12} height={28} px={12} items="center" rounded={999} bg="$glass" borderWidth={1} borderColor="$glassLine" pointerEvents="none">
                     <FText variant="caption" style={{ fontFamily: fontFace.sans[500] }}>
                       {t("movementForm.locationSheet.hint")}
                     </FText>
@@ -382,7 +384,7 @@ export function LocationSheet({ open, onClose, value, suggestion, context, onSav
                   <GlassButton label={t("movementForm.locationSheet.expand")} onPress={() => setExpanded(true)} style={{ right: 10, top: 10 }}>
                     <Maximize2 size={15} color="$ink" />
                   </GlassButton>
-                  <GlassButton label={t("movementForm.locationSheet.myLocation")} onPress={isLocating ? undefined : () => void useCurrent()} style={{ right: 10, bottom: 10 }}>
+                  <GlassButton label={t("movementForm.locationSheet.myLocation")} onPress={isLocating ? undefined : () => void useCurrent()} style={{ right: 10, bottom: MAP_FOOTER }}>
                     {isLocating ? <FintSpinner size="small" color="$ink" /> : <LocateFixed size={17} color="$ink" />}
                   </GlassButton>
                 </View>

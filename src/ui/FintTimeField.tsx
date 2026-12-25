@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
-import { FlatList, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
+import { FlatList, Platform, type NativeScrollEvent, type NativeSyntheticEvent, type ViewStyle } from "react-native";
 import { Text, View, XStack, YStack } from "tamagui";
 import { radius, space } from "../theme/tokens";
 import { textStyles } from "../theme/typography";
@@ -84,10 +84,18 @@ export function FintTimeField({
   );
 }
 
+const isWeb = Platform.OS === "web";
+/**
+ * `snapToInterval` no existe en web: ahí encaja con CSS, desde que se toca la rueda y con todos los valores dibujados.
+ * Activo antes, Safari mueve la rueda mientras la lista se coloca y abre en otra hora.
+ */
+const webSnap = { list: { scrollSnapType: "y mandatory" } as ViewStyle, item: { scrollSnapAlign: "center" } as ViewStyle };
+
 /** Una rueda: se desplaza con el dedo y encaja en cada valor; el del centro va en `ink` y los demás en `inkFaint`. */
 function Wheel({ values, value, onChange }: { values: number[]; value: number; onChange: (value: number) => void }) {
   const [center, setCenter] = useState(values.indexOf(value));
   const last = useRef(center);
+  const [touched, setTouched] = useState(false);
   const indexAt = (y: number) => Math.min(values.length - 1, Math.max(0, Math.round(y / ITEM)));
 
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -96,6 +104,8 @@ function Wheel({ values, value, onChange }: { values: number[]; value: number; o
       last.current = i;
       setCenter(i);
       haptics.select();
+      // El navegador no avisa cuándo termina el desplazamiento (`onMomentumScrollEnd`): el valor va con el del centro.
+      if (isWeb) onChange(values[i]);
     }
   };
   const settle = (e: NativeSyntheticEvent<NativeScrollEvent>) => onChange(values[indexAt(e.nativeEvent.contentOffset.y)]);
@@ -107,6 +117,9 @@ function Wheel({ values, value, onChange }: { values: number[]; value: number; o
         keyExtractor={(v) => String(v)}
         showsVerticalScrollIndicator={false}
         snapToInterval={ITEM}
+        style={touched ? webSnap.list : undefined}
+        onTouchStart={isWeb ? () => setTouched(true) : undefined}
+        initialNumToRender={isWeb ? values.length : undefined}
         decelerationRate="fast"
         nestedScrollEnabled
         initialScrollIndex={Math.max(0, values.indexOf(value))}
@@ -120,7 +133,7 @@ function Wheel({ values, value, onChange }: { values: number[]; value: number; o
           if (!e.nativeEvent.velocity || Math.abs(e.nativeEvent.velocity.y) < 0.05) settle(e);
         }}
         renderItem={({ item, index }) => (
-          <View height={ITEM} items="center" justify="center">
+          <View height={ITEM} items="center" justify="center" style={isWeb ? webSnap.item : undefined}>
             <FText
               variant="amount-lg"
               tone={index === center ? "ink" : "inkFaint"}

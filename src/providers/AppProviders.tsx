@@ -8,6 +8,7 @@ import { config } from '../../tamagui.config'
 import { loadStoredLanguage } from '../i18n'
 import { ApiRequestError } from '../api/client'
 import { AuthProvider } from '../auth/AuthProvider'
+import { syncDocumentTheme } from '../theme/documentTheme'
 import { ThemeModeContext, type ThemePreference } from '../theme/ThemeMode'
 import { FintToaster } from '../ui/FintToaster'
 import { ModalScope } from '../ui/ModalScope'
@@ -49,6 +50,8 @@ export function AppProviders({ children, ...rest }: Omit<TamaguiProviderProps, '
   useEffect(() => {
     void loadStoredLanguage()
   }, [])
+
+  useEffect(() => syncDocumentTheme(themeMode), [themeMode])
 
   // Hasta leer la preferencia guardada no se escribe nada: si no, el 'system' inicial la pisaba al arrancar.
   const [isThemeLoaded, setIsThemeLoaded] = useState(false)

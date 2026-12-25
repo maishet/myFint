@@ -7,6 +7,9 @@ const REMINDER_ID = 'fint-daily-reminder'
 export const REMINDER_HOUR = 20
 export const REMINDER_MINUTE = 0
 
+/** Reprogramar borra primero lo anterior: si falla, no queda ningún recordatorio. */
+export const KEEPS_PREVIOUS_ON_FAILURE = false
+
 async function hasNotificationPermission() {
   const Notifications = await loadNotifications()
   if (!Notifications) return false
@@ -43,6 +46,7 @@ export async function cancelDailyReminder() {
   await Notifications.cancelAllScheduledNotificationsAsync().catch(() => undefined)
 }
 
-export async function isDailyReminderSchedulable() {
-  return hasNotificationPermission()
+/** Al abrir la app: vuelve a programarlo, o resuelve `false` si ya no se puede. */
+export async function restoreDailyReminder(hour: number, minute: number) {
+  return (await hasNotificationPermission()) && (await scheduleDailyReminder(hour, minute).catch(() => false))
 }

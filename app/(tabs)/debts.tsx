@@ -23,6 +23,7 @@ import { useScreenStatusBar } from "../../src/theme/useScreenStatusBar";
 import { Amount, FintButton, FintConfirmDialog, FintLottie, FintSheet, FText, IconButton, ListRow, PressableScale, SegmentedControl } from "../../src/ui";
 import { AmountSkeleton } from "../../src/ui/AmountSkeleton";
 import { useNotify } from "../../src/ui/notify";
+import { useDesktop } from "../../src/ui/useDesktop";
 
 type PaymentsTab = "pending" | "history";
 
@@ -50,6 +51,7 @@ function capitalize(text: string) {
  * misma regla en una sola fila, cada uno pagable por separado.
  */
 export default function PaymentsScreen() {
+  const { desktop, wide } = useDesktop();
   const { t, i18n } = useTranslation();
   const locale = getAppLocale(i18n.resolvedLanguage);
   const router = useRouter();
@@ -204,6 +206,83 @@ export default function PaymentsScreen() {
     );
   else body = tab === "pending" ? pendingList : historyList;
 
+  const summaryBlock = (
+    <>
+      {/* Título a 32 (como las demás pestañas) y crear pago recurrente. */}
+      <XStack items="center" justify="space-between" px={space[5]} gap={space[3]}>
+        <FText accessibilityRole="header" maxFontSizeMultiplier={COMPACT_FONT_SCALE} style={TAB_TITLE}>
+          {t("paymentsTab.title")}
+        </FText>
+        {capabilities.features.recurringPayments ? (
+          <IconButton label={t("payments.newRecurring")} icon={<Plus size={20} color="$ink" strokeWidth={2.2} />} onPress={openCreate} />
+        ) : null}
+      </XStack>
+
+      {/* Resumen del mes (F-06): lo que falta pagar a 44 con la moneda al lado, una moneda por cada doceavo de lo
+          pagado y la línea "Pagado … de …, N activos". */}
+      <YStack mx={space[5]} mt={space[2]}>
+        <XStack items="flex-end" justify="space-between" gap={space[3]}>
+          <YStack gap={2} shrink={1}>
+            <FText tone="inkMuted" style={{ fontSize: 14, lineHeight: 19 }}>
+              {t("paymentsTab.remaining", { month: monthName })}
+            </FText>
+            {summaryLoading ? (
+              <View mt={6} mb={4}>
+                <AmountSkeleton width={210} height={38} />
+              </View>
+            ) : (
+              <Amount value={summary?.remaining ?? 0} currency={currency} variant="amount-hero" style={{ fontSize: SUMMARY_SIZE, lineHeight: SUMMARY_LINE, letterSpacing: -1 }} />
+            )}
+          </YStack>
+          {currencies.length > 1 ? (
+            <PressableScale onPress={() => setCurrencySheet(true)} haptic="tap" hitSlop={6} accessibilityRole="button" accessibilityLabel={`${t("paymentsTab.currency")}: ${currency}`}>
+              <XStack height={32} pl={12} pr={10} gap={4} items="center" rounded={radius.pill} bg="$surface" mb={8}>
+                <FText maxFontSizeMultiplier={COMPACT_FONT_SCALE} style={{ fontFamily: fontFace.display[700], fontSize: 13, lineHeight: 18 }}>
+                  {currency}
+                </FText>
+                <ChevronDown size={14} color="$ink" strokeWidth={2.2} />
+              </XStack>
+            </PressableScale>
+          ) : null}
+        </XStack>
+        <PaidCoins paid={summary?.paid ?? 0} total={summary?.total ?? 0} />
+        <XStack items="center" gap={4} flexWrap="wrap" mt={8}>
+          <FText tone="inkFaint" style={{ fontSize: 13, lineHeight: 18 }}>
+            {t("paymentsTab.paid")}
+          </FText>
+          <Amount value={summary?.paid ?? 0} currency={currency} variant="amount-sm" style={{ fontFamily: fontFace.mono[600], fontSize: 13, lineHeight: 18 }} />
+          <FText tone="inkFaint" style={{ fontSize: 13, lineHeight: 18 }}>
+            {t("paymentsTab.of")}
+          </FText>
+          <Amount value={summary?.total ?? 0} currency={currency} variant="amount-sm" tone="inkMuted" style={{ fontSize: 13, lineHeight: 18 }} />
+          <FText tone="inkFaint" style={{ fontSize: 13, lineHeight: 18 }}>
+            {`· ${t("paymentsTab.active", { count: activeCount })}`}
+          </FText>
+        </XStack>
+      </YStack>
+
+      <WeekStrip open={open} today={today} locale={locale} />
+    </>
+  );
+
+  const listBlock = (
+    <>
+      <View mx={space[5]} mt={space[4]}>
+        <SegmentedControl
+          options={[
+            { value: "pending", label: t("paymentsTab.tabs.pending") },
+            { value: "history", label: t("paymentsTab.tabs.history") },
+          ]}
+          value={tab}
+          onChange={setTab}
+          accessibilityLabel={t("paymentsTab.tabsLabel")}
+        />
+      </View>
+
+      {body}
+    </>
+  );
+
   return (
     <YStack flex={1} bg="$canvas" pt={insets.top}>
       <ScrollView
@@ -222,74 +301,20 @@ export default function PaymentsScreen() {
           />
         }
       >
-        {/* Título a 32 (como las demás pestañas) y crear pago recurrente. */}
-        <XStack items="center" justify="space-between" px={space[5]} gap={space[3]}>
-          <FText accessibilityRole="header" maxFontSizeMultiplier={COMPACT_FONT_SCALE} style={TAB_TITLE}>
-            {t("paymentsTab.title")}
-          </FText>
-          {capabilities.features.recurringPayments ? (
-            <IconButton label={t("payments.newRecurring")} icon={<Plus size={20} color="$ink" strokeWidth={2.2} />} onPress={openCreate} />
-          ) : null}
-        </XStack>
-
-        {/* Resumen del mes (F-06): lo que falta pagar a 44 con la moneda al lado, una moneda por cada doceavo de lo
-            pagado y la línea "Pagado … de …, N activos". */}
-        <YStack mx={space[5]} mt={space[2]}>
-          <XStack items="flex-end" justify="space-between" gap={space[3]}>
-            <YStack gap={2} shrink={1}>
-              <FText tone="inkMuted" style={{ fontSize: 14, lineHeight: 19 }}>
-                {t("paymentsTab.remaining", { month: monthName })}
-              </FText>
-              {summaryLoading ? (
-                <View mt={6} mb={4}>
-                  <AmountSkeleton width={210} height={38} />
-                </View>
-              ) : (
-                <Amount value={summary?.remaining ?? 0} currency={currency} variant="amount-hero" style={{ fontSize: SUMMARY_SIZE, lineHeight: SUMMARY_LINE, letterSpacing: -1 }} />
-              )}
+        {desktop ? (
+          // Escritorio: el resumen del mes y la semana a la izquierda, la lista a la derecha.
+          <View width="100%" maxW={wide ? 1180 : 720} self="center" flexDirection={wide ? "row" : "column"} gap={wide ? space[6] : 0} pt={space[4]}>
+            <YStack width={wide ? 420 : "100%"}>{summaryBlock}</YStack>
+            <YStack flex={wide ? 1 : undefined} minW={0}>
+              {listBlock}
             </YStack>
-            {currencies.length > 1 ? (
-              <PressableScale onPress={() => setCurrencySheet(true)} haptic="tap" hitSlop={6} accessibilityRole="button" accessibilityLabel={`${t("paymentsTab.currency")}: ${currency}`}>
-                <XStack height={32} pl={12} pr={10} gap={4} items="center" rounded={radius.pill} bg="$surface" mb={8}>
-                  <FText maxFontSizeMultiplier={COMPACT_FONT_SCALE} style={{ fontFamily: fontFace.display[700], fontSize: 13, lineHeight: 18 }}>
-                    {currency}
-                  </FText>
-                  <ChevronDown size={14} color="$ink" strokeWidth={2.2} />
-                </XStack>
-              </PressableScale>
-            ) : null}
-          </XStack>
-          <PaidCoins paid={summary?.paid ?? 0} total={summary?.total ?? 0} />
-          <XStack items="center" gap={4} flexWrap="wrap" mt={8}>
-            <FText tone="inkFaint" style={{ fontSize: 13, lineHeight: 18 }}>
-              {t("paymentsTab.paid")}
-            </FText>
-            <Amount value={summary?.paid ?? 0} currency={currency} variant="amount-sm" style={{ fontFamily: fontFace.mono[600], fontSize: 13, lineHeight: 18 }} />
-            <FText tone="inkFaint" style={{ fontSize: 13, lineHeight: 18 }}>
-              {t("paymentsTab.of")}
-            </FText>
-            <Amount value={summary?.total ?? 0} currency={currency} variant="amount-sm" tone="inkMuted" style={{ fontSize: 13, lineHeight: 18 }} />
-            <FText tone="inkFaint" style={{ fontSize: 13, lineHeight: 18 }}>
-              {`· ${t("paymentsTab.active", { count: activeCount })}`}
-            </FText>
-          </XStack>
-        </YStack>
-
-        <WeekStrip open={open} today={today} locale={locale} />
-
-        <View mx={space[5]} mt={space[4]}>
-          <SegmentedControl
-            options={[
-              { value: "pending", label: t("paymentsTab.tabs.pending") },
-              { value: "history", label: t("paymentsTab.tabs.history") },
-            ]}
-            value={tab}
-            onChange={setTab}
-            accessibilityLabel={t("paymentsTab.tabsLabel")}
-          />
-        </View>
-
-        {body}
+          </View>
+        ) : (
+          <>
+            {summaryBlock}
+            {listBlock}
+          </>
+        )}
       </ScrollView>
 
       <OccurrencePaymentSheet

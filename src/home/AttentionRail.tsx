@@ -15,11 +15,14 @@ import type { AttentionItem } from "./attention";
 const CARD_WIDTH = 268;
 const GAP = 10;
 const MAX_CARDS = 5;
+const COLUMN_CARDS = 3;
 
 interface AttentionRailProps {
   items: AttentionItem[];
   upcoming: PaymentOccurrence | null;
   onOpen: (item: AttentionItem) => void;
+  /** Escritorio: apiladas en su columna (con mouse no se desliza un carrusel). */
+  column?: boolean;
 }
 
 /**
@@ -28,10 +31,10 @@ interface AttentionRailProps {
  * dejan de ser carrusel y se apilan a todo el ancho. Sin avisos, una sola línea
  * tranquila; nunca desaparece, para que el Inicio no cambie de alto.
  */
-export function AttentionRail({ items, upcoming, onOpen }: AttentionRailProps) {
+export function AttentionRail({ items, upcoming, onOpen, column = false }: AttentionRailProps) {
   const { t, i18n } = useTranslation();
   const { fontScale } = useWindowDimensions();
-  const stacked = fontScale >= COMPACT_FONT_SCALE;
+  const stacked = column || fontScale >= COMPACT_FONT_SCALE;
 
   if (items.length === 0) {
     const locale = getAppLocale(i18n.resolvedLanguage);
@@ -51,7 +54,7 @@ export function AttentionRail({ items, upcoming, onOpen }: AttentionRailProps) {
     );
   }
 
-  const shown = items.slice(0, MAX_CARDS);
+  const shown = items.slice(0, column ? COLUMN_CARDS : MAX_CARDS);
 
   return (
     <YStack>

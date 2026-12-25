@@ -11,9 +11,11 @@ import { USER_PIN_TIP, UserMapPin } from './UserMapPin'
 import { describeLocation, getLastKnownPosition, requestAndCaptureLocation, type CapturedLocation } from '../location/captureLocation'
 import { suggestionKey, useLocationSearch } from '../location/useLocationSearch'
 import { FintButton, FintSpinner } from '../ui'
+import { DesktopSheet } from '../ui/DesktopSheet'
 import { InlineSheetContext } from '../ui/FintSheet'
 import { useHoldModal } from '../ui/ModalScope'
 import { useNotify } from '../ui/notify'
+import { useDesktop } from '../ui/useDesktop'
 import { regionFor } from './MiniMap'
 import { PlaceCategoryIcon } from './PlaceCategoryIcon'
 
@@ -46,6 +48,7 @@ export function LocationEditSheet({
   const { themeMode } = useThemeMode()
   // Dentro del formulario de movimiento (pantalla modal) el portal de la raíz queda tapado: ver `InlineSheetContext`.
   const inline = useContext(InlineSheetContext)
+  const { desktop } = useDesktop()
   const mapRef = useRef<MapView>(null)
   const isFirstRegion = useRef(true)
   const isProgrammaticMove = useRef(false)
@@ -55,6 +58,8 @@ export function LocationEditSheet({
   const [draft, setDraft] = useState<CapturedLocation | null>(value)
   const [isLocating, setIsLocating] = useState(false)
   const [isResolvingAddress, setIsResolvingAddress] = useState(false)
+  // En web el mapa termina donde empieza el panel de abajo: el logo de Google va ahí y tiene que quedar a la vista.
+  const [mapBottom, setMapBottom] = useState(0)
   const search = useLocationSearch(open)
   useHoldModal(open)
 
@@ -154,10 +159,9 @@ export function LocationEditSheet({
 
   const { primary, secondary } = splitAddress(draft?.formattedAddress ?? null)
 
-  return (
-    <Sheet modal={!inline} open={open} onOpenChange={onOpenChange} snapPoints={[100]} snapPointsMode="percent" dismissOnSnapToBottom={false} zIndex={110_000}>
-      <Sheet.Overlay bg="rgba(0,0,0,0.4)" />
-      <Sheet.Frame bg="$background" p={0}>
+  const content = (
+    <>
+      <YStack position="absolute" t={0} l={0} r={0} b={mapBottom}>
         {/* El estilo del mapa sigue la apariencia de la app, no la del sistema; Google solo lo lee al crear el mapa. */}
         <MapView
           key={themeMode}
@@ -186,166 +190,187 @@ export function LocationEditSheet({
             </Paragraph>
           </YStack>
         </YStack>
+      </YStack>
 
-        <YStack position="absolute" t={insets.top + 10} l="$3" r="$3" gap="$2">
-          <XStack items="center" gap="$2">
-            <Button
-              circular
-              size="$4"
-              bg="$card"
-              borderWidth={1}
-              borderColor="$borderColor"
-              shadowColor="rgba(20,20,18,0.2)"
-              shadowRadius={10}
-              shadowOffset={{ width: 0, height: 4 }}
-              icon={<ChevronLeft size={20} color="$color12" />}
-              onPress={closeSheet}
-              aria-label={t('actions.cancel')}
+      <YStack position="absolute" t={insets.top + 10} l="$3" r="$3" gap="$2">
+        <XStack items="center" gap="$2">
+          <Button
+            circular
+            size="$4"
+            bg="$card"
+            borderWidth={1}
+            borderColor="$borderColor"
+            shadowColor="rgba(20,20,18,0.2)"
+            shadowRadius={10}
+            shadowOffset={{ width: 0, height: 4 }}
+            icon={<ChevronLeft size={20} color="$color12" />}
+            onPress={closeSheet}
+            aria-label={t('actions.cancel')}
+          />
+          {/* Alto fijo: con `unstyled`, el campo vacío mide menos en iOS 27 y la barra se veía aplastada hasta escribir. */}
+          <XStack flex={1} minH={46} items="center" gap="$2" bg="$card" borderColor="$borderColor" borderWidth={1} rounded={14} px="$3" shadowColor="rgba(20,20,18,0.2)" shadowRadius={10} shadowOffset={{ width: 0, height: 4 }}>
+            <Search size={17} color="$color10" />
+            <Input
+              flex={1}
+              height={44}
+              unstyled
+              // En web, sin estilos el campo cae a la letra del navegador.
+              {...(Platform.OS === 'web' ? { fontFamily: '$body' as const } : null)}
+              color="$color12"
+              placeholderTextColor="$mutedForeground"
+              placeholder={t('location.searchPlaceholder')}
+              aria-label={t('location.searchPlaceholder')}
+              value={search.query}
+              onChangeText={(next) => {
+                search.setQuery(next)
+                search.setSearchFailed(false)
+              }}
+              onSubmitEditing={() => void runSearch()}
+              returnKeyType="search"
             />
-            {/* Alto fijo: con `unstyled`, el campo vacío mide menos en iOS 27 y la barra se veía aplastada hasta escribir. */}
-            <XStack flex={1} minH={46} items="center" gap="$2" bg="$card" borderColor="$borderColor" borderWidth={1} rounded={14} px="$3" shadowColor="rgba(20,20,18,0.2)" shadowRadius={10} shadowOffset={{ width: 0, height: 4 }}>
-              <Search size={17} color="$color10" />
-              <Input
-                flex={1}
-                height={44}
-                unstyled
-                color="$color12"
-                placeholderTextColor="$mutedForeground"
-                placeholder={t('location.searchPlaceholder')}
-                aria-label={t('location.searchPlaceholder')}
-                value={search.query}
-                onChangeText={(next) => {
-                  search.setQuery(next)
-                  search.setSearchFailed(false)
-                }}
-                onSubmitEditing={() => void runSearch()}
-                returnKeyType="search"
-              />
-              {search.isSearching ? (
-                <FintSpinner size="small" color="$primary" />
-              ) : search.query.trim() ? (
-                <Button circular chromeless size="$2" icon={<X size={15} color="$color10" />} onPress={() => search.reset()} aria-label={t('actions.cancel')} />
-              ) : null}
-            </XStack>
-          </XStack>
-
-          {search.isSuggesting ? (
-            <XStack items="center" gap="$2" px="$3" py="$2.5" bg="$card" borderColor="$borderColor" borderWidth={1} rounded={14} shadowColor="rgba(20,20,18,0.2)" shadowRadius={10} shadowOffset={{ width: 0, height: 4 }}>
+            {search.isSearching ? (
               <FintSpinner size="small" color="$primary" />
-              <Paragraph color="$color10" fontSize="$1">
-                {t('location.searchingSuggestions')}
-              </Paragraph>
-            </XStack>
-          ) : search.suggestions.length > 0 ? (
-            <YStack bg="$card" borderColor="$borderColor" borderWidth={1} rounded={14} overflow="hidden" shadowColor="rgba(20,20,18,0.2)" shadowRadius={14} shadowOffset={{ width: 0, height: 6 }}>
-              {search.suggestions.map((suggestion, index) => {
-                const key = suggestionKey(suggestion)
-                const isResolving = search.resolvingKey === key
-                return (
-                  <XStack
-                    key={key}
-                    items="center"
-                    gap="$3"
-                    px="$3"
-                    py="$2.5"
-                    minH={58}
-                    borderTopWidth={index > 0 ? 1 : 0}
-                    borderColor="$borderColor"
-                    cursor="pointer"
-                    role="button"
-                    opacity={search.resolvingKey && !isResolving ? 0.5 : 1}
-                    pressStyle={{ bg: '$secondary' }}
-                    onPress={() => void selectSuggestion(suggestion)}
-                  >
-                    <YStack width={28} height={28} rounded={14} bg="$background" items="center" justify="center" shrink={0}>
-                      {isResolving ? <FintSpinner size="small" color="$primary" /> : <PlaceCategoryIcon category={suggestion.category} />}
-                    </YStack>
-                    <YStack flex={1} minW={0} gap={1}>
-                      <Paragraph color="$color12" fontSize="$3" fontWeight="700" numberOfLines={1}>
-                        {suggestion.primaryText || t('location.coordinatesOnly')}
-                      </Paragraph>
-                      {suggestion.secondaryText ? (
-                        <Paragraph color="$color10" fontSize="$1" numberOfLines={1}>
-                          {suggestion.secondaryText}
-                        </Paragraph>
-                      ) : null}
-                    </YStack>
-                  </XStack>
-                )
-              })}
-            </YStack>
-          ) : search.searchFailed ? (
-            <YStack bg="$card" borderColor="$borderColor" borderWidth={1} rounded={14} px="$3" py="$2.5">
-              <Paragraph color="$red10" fontSize="$1" fontWeight="600">
-                {t('location.searchNotFound')}
-              </Paragraph>
-            </YStack>
-          ) : null}
-        </YStack>
-
-        <YStack
-          position="absolute"
-          l={0}
-          r={0}
-          b={0}
-          bg="$card"
-          style={{ borderTopLeftRadius: 24, borderTopRightRadius: 24 }}
-          px="$4"
-          pt="$3"
-          pb={Math.max(insets.bottom, 16)}
-          gap="$3"
-          shadowColor="rgba(20,20,18,0.25)"
-          shadowRadius={18}
-          shadowOffset={{ width: 0, height: -6 }}
-        >
-          <XStack items="center" gap="$2">
-            <YStack width={34} height={34} rounded={17} bg="$elevated" items="center" justify="center" shrink={0}>
-              <MapPin size={17} color="$primary" />
-            </YStack>
-            <YStack flex={1} minW={0}>
-              <Paragraph color="$color12" fontSize="$4" fontWeight="700" numberOfLines={1}>
-                {isResolvingAddress ? t('location.detecting') : (primary ?? t('location.coordinatesOnly'))}
-              </Paragraph>
-              {secondary ? (
-                <Paragraph color="$color10" fontSize="$2" numberOfLines={1}>
-                  {secondary}
-                </Paragraph>
-              ) : null}
-            </YStack>
-          </XStack>
-
-          <XStack gap="$2">
-            <FintButton flex={1} variant="outlined" pending={isLocating} icon={isLocating ? <FintSpinner size="small" color="$primary" /> : <MapPin size={16} />} onPress={() => void useCurrentLocation()}>
-              {t('location.useCurrent')}
-            </FintButton>
-            {value ? (
-              <Button
-                circular
-                variant="outlined"
-                borderColor="$red6"
-                size="$4"
-                icon={<Trash2 size={17} color="$red10" />}
-                onPress={() => {
-                  onSave(null)
-                  closeSheet()
-                }}
-                aria-label={t('location.remove')}
-              />
+            ) : search.query.trim() ? (
+              <Button circular chromeless size="$2" icon={<X size={15} color="$color10" />} onPress={() => search.reset()} aria-label={t('actions.cancel')} />
             ) : null}
           </XStack>
+        </XStack>
 
-          <FintButton
-            width="100%"
-            minH={50}
-            disabled={!draft}
-            onPress={() => {
-              if (draft) onSave(draft)
-              closeSheet()
-            }}
-          >
-            {t('actions.save')}
+        {search.isSuggesting ? (
+          <XStack items="center" gap="$2" px="$3" py="$2.5" bg="$card" borderColor="$borderColor" borderWidth={1} rounded={14} shadowColor="rgba(20,20,18,0.2)" shadowRadius={10} shadowOffset={{ width: 0, height: 4 }}>
+            <FintSpinner size="small" color="$primary" />
+            <Paragraph color="$color10" fontSize="$1">
+              {t('location.searchingSuggestions')}
+            </Paragraph>
+          </XStack>
+        ) : search.suggestions.length > 0 ? (
+          <YStack bg="$card" borderColor="$borderColor" borderWidth={1} rounded={14} overflow="hidden" shadowColor="rgba(20,20,18,0.2)" shadowRadius={14} shadowOffset={{ width: 0, height: 6 }}>
+            {search.suggestions.map((suggestion, index) => {
+              const key = suggestionKey(suggestion)
+              const isResolving = search.resolvingKey === key
+              return (
+                <XStack
+                  key={key}
+                  items="center"
+                  gap="$3"
+                  px="$3"
+                  py="$2.5"
+                  minH={58}
+                  borderTopWidth={index > 0 ? 1 : 0}
+                  borderColor="$borderColor"
+                  cursor="pointer"
+                  role="button"
+                  opacity={search.resolvingKey && !isResolving ? 0.5 : 1}
+                  pressStyle={{ bg: '$secondary' }}
+                  onPress={() => void selectSuggestion(suggestion)}
+                >
+                  <YStack width={28} height={28} rounded={14} bg="$background" items="center" justify="center" shrink={0}>
+                    {isResolving ? <FintSpinner size="small" color="$primary" /> : <PlaceCategoryIcon category={suggestion.category} />}
+                  </YStack>
+                  <YStack flex={1} minW={0} gap={1}>
+                    <Paragraph color="$color12" fontSize="$3" fontWeight="700" numberOfLines={1}>
+                      {suggestion.primaryText || t('location.coordinatesOnly')}
+                    </Paragraph>
+                    {suggestion.secondaryText ? (
+                      <Paragraph color="$color10" fontSize="$1" numberOfLines={1}>
+                        {suggestion.secondaryText}
+                      </Paragraph>
+                    ) : null}
+                  </YStack>
+                </XStack>
+              )
+            })}
+          </YStack>
+        ) : search.searchFailed ? (
+          <YStack bg="$card" borderColor="$borderColor" borderWidth={1} rounded={14} px="$3" py="$2.5">
+            <Paragraph color="$red10" fontSize="$1" fontWeight="600">
+              {t('location.searchNotFound')}
+            </Paragraph>
+          </YStack>
+        ) : null}
+      </YStack>
+
+      <YStack
+        position="absolute"
+        l={0}
+        r={0}
+        b={0}
+        onLayout={Platform.OS === 'web' ? (event) => setMapBottom(event.nativeEvent.layout.height) : undefined}
+        bg="$card"
+        style={{ borderTopLeftRadius: 24, borderTopRightRadius: 24 }}
+        px="$4"
+        pt="$3"
+        pb={Math.max(insets.bottom, 16)}
+        gap="$3"
+        shadowColor="rgba(20,20,18,0.25)"
+        shadowRadius={18}
+        shadowOffset={{ width: 0, height: -6 }}
+      >
+        <XStack items="center" gap="$2">
+          <YStack width={34} height={34} rounded={17} bg="$elevated" items="center" justify="center" shrink={0}>
+            <MapPin size={17} color="$primary" />
+          </YStack>
+          <YStack flex={1} minW={0}>
+            <Paragraph color="$color12" fontSize="$4" fontWeight="700" numberOfLines={1}>
+              {isResolvingAddress ? t('location.detecting') : (primary ?? t('location.coordinatesOnly'))}
+            </Paragraph>
+            {secondary ? (
+              <Paragraph color="$color10" fontSize="$2" numberOfLines={1}>
+                {secondary}
+              </Paragraph>
+            ) : null}
+          </YStack>
+        </XStack>
+
+        <XStack gap="$2">
+          <FintButton flex={1} variant="outlined" pending={isLocating} icon={isLocating ? <FintSpinner size="small" color="$primary" /> : <MapPin size={16} />} onPress={() => void useCurrentLocation()}>
+            {t('location.useCurrent')}
           </FintButton>
-        </YStack>
+          {value ? (
+            <Button
+              circular
+              variant="outlined"
+              borderColor="$red6"
+              size="$4"
+              icon={<Trash2 size={17} color="$red10" />}
+              onPress={() => {
+                onSave(null)
+                closeSheet()
+              }}
+              aria-label={t('location.remove')}
+            />
+          ) : null}
+        </XStack>
+
+        <FintButton
+          width="100%"
+          minH={50}
+          disabled={!draft}
+          onPress={() => {
+            if (draft) onSave(draft)
+            closeSheet()
+          }}
+        >
+          {t('actions.save')}
+        </FintButton>
+      </YStack>
+    </>
+  )
+
+  if (desktop) {
+    return (
+      <DesktopSheet open={open} onClose={closeSheet} title={t('location.searchPlaceholder')} heightPercent={100} scrollable={false} full>
+        {content}
+      </DesktopSheet>
+    )
+  }
+
+  // `disableDrag`: el arrastre es del mapa. Sin esto, en web la hoja se movía con el dedo a la vez que el mapa.
+  return (
+    <Sheet modal={!inline} open={open} onOpenChange={onOpenChange} snapPoints={[100]} snapPointsMode="percent" dismissOnSnapToBottom={false} disableDrag zIndex={110_000}>
+      <Sheet.Overlay bg="rgba(0,0,0,0.4)" />
+      <Sheet.Frame bg="$background" p={0}>
+        {content}
       </Sheet.Frame>
     </Sheet>
   )

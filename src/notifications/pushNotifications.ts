@@ -85,7 +85,8 @@ export async function registerPushInstallation() {
   return installationId
 }
 
-export async function unregisterPushInstallation() {
+/** `turnedOff` solo lo usa la versión web (`pushNotifications.web.ts`). */
+export async function unregisterPushInstallation(_options?: { turnedOff?: boolean }) {
   const installationId = await getInstallationId()
   if (!installationId) return
   await financeApi.deletePushInstallation(installationId)

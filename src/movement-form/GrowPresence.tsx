@@ -1,4 +1,5 @@
-import { forwardRef, useImperativeHandle, useState, type ReactNode } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useState, type ReactNode } from "react";
+import { Platform } from "react-native";
 import Animated, {
   Extrapolation,
   interpolate,
@@ -13,10 +14,12 @@ import Animated, {
   type EntryAnimationsValues,
   type LayoutAnimation,
 } from "react-native-reanimated";
-import { useSafeAreaFrame } from "react-native-safe-area-context";
 import { useTheme } from "tamagui";
 import { motion } from "../theme/tokens";
 import { getFabOrigin } from "../ui/fabOrigin";
+import { DesktopFormFrame } from "../desktop/DesktopFormFrame";
+import { useDesktop } from "../ui/useDesktop";
+import { useScreenFrame } from "../ui/useScreenFrame";
 
 /** Espera antes de crecer, medida en cuadros de la interfaz: deja pasar el primer layout de la pantalla. */
 const FIRST_LAYOUT_MS = 32;
@@ -52,12 +55,17 @@ export const GrowPresence = forwardRef<
     fromFab: boolean;
     /** Cuando la pantalla terminó de entrar: lo que no hace falta para el primer cuadro se monta recién ahí. */
     onEntered?: () => void;
+    /** Web de escritorio: tocar fuera de la ventana o Escape. */
+    onDismiss?: () => void;
+    /** Nombre de la ventana para el lector de pantalla (web de escritorio). */
+    label?: string;
     children: ReactNode;
   }
->(function GrowPresence({ fromFab, onEntered, children }, ref) {
+>(function GrowPresence({ fromFab, onEntered, onDismiss, label, children }, ref) {
   const theme = useTheme();
   const reduceMotion = useReducedMotion();
-  const { width: W, height: H } = useSafeAreaFrame();
+  const { desktop } = useDesktop();
+  const { width: W, height: H } = useScreenFrame();
   // Se lee una vez: la barra ya midió el botón antes de que se abriera el formulario.
   const [origin] = useState(() => (fromFab ? getFabOrigin() : null));
   // Parte entera: la entrada la dibujan las animaciones de entrada; este valor solo mueve la salida.
@@ -163,6 +171,12 @@ export const GrowPresence = forwardRef<
     return { outer, inner, brand: brandLayer };
   });
 
+  // En web Reanimated ignora las entradas propias (y su `callback`): la pantalla aparece ya en su lugar.
+  useEffect(() => {
+    if (Platform.OS === "web") onEntered?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Salida (y el estado final de la entrada, `p` = 1).
   const outerStyle = useAnimatedStyle(() => {
     if (reduceMotion) return { left: 0, top: 0, width: W, height: H, opacity: p.value, backgroundColor: canvas };
@@ -189,6 +203,15 @@ export const GrowPresence = forwardRef<
       transform: [{ translateX: r - origin.x }, { translateY: r - origin.y }],
     };
   });
+
+  const fadeStyle = useAnimatedStyle(() => ({ opacity: p.value }));
+  if (desktop) {
+    return (
+      <Animated.View style={[{ flex: 1 }, fadeStyle]}>
+        <DesktopFormFrame onDismiss={onDismiss} label={label}>{children}</DesktopFormFrame>
+      </Animated.View>
+    );
+  }
 
   return (
     <Animated.View entering={entering.outer} style={[{ position: "absolute", overflow: "hidden" }, outerStyle]}>

@@ -67,6 +67,7 @@ import {
 } from "../../src/ui";
 import { SkeletonBlock, SkeletonGroup } from "../../src/components/Skeleton";
 import { isComingSoon } from "../../src/config/comingSoon";
+import { useDesktop } from "../../src/ui/useDesktop";
 
 const ALL_ACCOUNTS = "__all__";
 const PERIODS: PeriodKind[] = ["week", "month", "year"];
@@ -179,6 +180,7 @@ function periodTitle(kind: PeriodKind, start: Date, locale: string) {
  * varias monedas y la exportación a PDF y Excel.
  */
 export default function ReportsScreen() {
+  const { desktop, wide } = useDesktop();
   const { t, i18n } = useTranslation();
   const locale = getAppLocale(i18n.resolvedLanguage);
   const router = useRouter();
@@ -372,6 +374,168 @@ export default function ReportsScreen() {
 
   const error = optionsQuery.error ?? periodQuery.error;
 
+  /* Periodo: Semana, Mes o Año; flechas entre periodos y la cuenta. */
+  const periodPicker = (
+    <View mx={space[5]} mt={10}>
+      <SegmentedControl
+        options={PERIODS.map((p) => ({ value: p, label: t(`reportsTab.periods.${p}`) }))}
+        value={kind}
+        onChange={changeKind}
+        accessibilityLabel={t("reportsTab.periodsLabel")}
+      />
+    </View>
+  );
+
+  /* El periodo tiene su fila: con una cuenta de nombre largo, la fecha ya no se corta. */
+  const periodArrows = (
+    <XStack mx={space[5]} mt={12} items="center" justify="space-between" gap={space[2]}>
+      <ArrowButton label={t("reportsTab.previous")} onPress={() => setStart(shiftPeriod(kind, start, -1))}>
+        <ChevronLeft size={20} color="$ink" strokeWidth={2} />
+      </ArrowButton>
+      <FText
+        numberOfLines={2}
+        maxFontSizeMultiplier={1.5}
+        style={{ flex: 1, textAlign: "center", fontFamily: fontFace.display[700], fontSize: 16, lineHeight: 21 }}
+        accessibilityLiveRegion="polite"
+      >
+        {periodTitle(kind, start, locale)}
+      </FText>
+      <ArrowButton label={t("reportsTab.next")} disabled={current} onPress={() => setStart(shiftPeriod(kind, start, 1))}>
+        <ChevronRight size={20} color="$ink" strokeWidth={2} />
+      </ArrowButton>
+    </XStack>
+  );
+
+  /* Los filtros, debajo y con todo el ancho: la cuenta con su icono para que se lea como filtro. */
+  const filterRow = (
+    <XStack mx={space[5]} mt={10} items="center" gap={6} flexWrap="wrap">
+      <View shrink={1}>
+        <Pill
+          icon={<Wallet size={14} color="$ink" strokeWidth={2} />}
+          label={accountLabel}
+          a11yLabel={`${t("reportsTab.account")}: ${accountLabel}`}
+          onPress={() => setSheet("account")}
+        />
+      </View>
+      {currencies.length > 1 ? (
+        <Pill label={selectedCurrency} a11yLabel={`${t("reportsTab.currency")}: ${selectedCurrency}`} onPress={() => setSheet("currency")} />
+      ) : null}
+      {/* Lejos del periodo actual, un toque para volver a él en lugar de ir de uno en uno con las flechas. */}
+      {!current ? (
+        <PressableScale
+          onPress={() => setStart(periodStart(kind, new Date()))}
+          haptic="select"
+          hitSlop={6}
+          style={{ marginLeft: "auto" }}
+          accessibilityRole="button"
+          accessibilityLabel={t("reportsTab.backToCurrentA11y")}
+        >
+          <XStack height={32} px={12} gap={6} items="center" rounded={radius.pill} bg="$surface">
+            <RotateCcw size={14} color="$ink" strokeWidth={2.2} />
+            <FText variant="label" tone="ink" numberOfLines={1} style={{ fontSize: 13, fontFamily: fontFace.sans[600] }}>
+              {t(`reportsTab.backToCurrent.${kind}`)}
+            </FText>
+          </XStack>
+        </PressableScale>
+      ) : null}
+    </XStack>
+  );
+
+  const statusBlock = report ? (
+    <StatusCard report={report} kind={kind} previousLabel={previousLabel} />
+  ) : null;
+
+  const flowBlock = report ? (
+    <Section title={t(`reportsTab.flow.${kind}`)}>
+      <View>
+        {(kind === "week" && weekQuery.isLoading) || columns.length === 0 ? (
+          kind === "week" && weekQuery.isLoading ? (
+            <SkeletonBlock width="100%" height={120} rounded={16} />
+          ) : (
+            <EmptyLine text={t("reportsTab.flowEmpty")} />
+          )
+        ) : columns.every((c) => c.income === 0 && c.expenses === 0) ? (
+          <EmptyLine text={t("reportsTab.flowEmpty")} />
+        ) : (
+          <FlowChart columns={columns} currency={report.filters.currency} initialIndex={initialIndex} />
+        )}
+      </View>
+    </Section>
+  ) : null;
+
+  const categoriesBlock = report ? (
+    <Section
+      title={t("reportsTab.categories")}
+      trailing={
+        rows.length > 0 ? (
+          <FText variant="caption" tone="inkFaint">
+            {t("reportsTab.vs", { period: previousLabel })}
+          </FText>
+        ) : null
+      }
+    >
+      <View>
+        {rows.length === 0 ? (
+          <EmptyLine text={t("reportsTab.categoriesEmpty")} />
+        ) : (
+          <CategoryBreakdown
+            rows={rows}
+            currency={report.filters.currency}
+            onOpen={openCategory}
+            onReveal={revealRow}
+            iconFor={(name) => iconFor(name, "expense")}
+          />
+        )}
+      </View>
+    </Section>
+  ) : null;
+
+  const topBlock = report ? (
+    <Section
+      title={t("reportsTab.topExpenses")}
+      trailing={
+        topExpenses.length > 3 ? (
+          <PressableScale onPress={() => setSheet("top")} haptic="tap" hitSlop={8} accessibilityRole="button">
+            <XStack items="center" gap={2}>
+              <FText maxFontSizeMultiplier={COMPACT_FONT_SCALE} style={{ fontSize: 14, lineHeight: 19, fontFamily: fontFace.display[700] }}>
+                {t("reportsTab.seeAll")}
+              </FText>
+              <ChevronRight size={16} color="$ink" strokeWidth={2.2} />
+            </XStack>
+          </PressableScale>
+        ) : null
+      }
+    >
+      <View>
+        {topQuery.isLoading ? (
+          <XStack items="center" gap={12} py={10}>
+            <SkeletonBlock width={44} height={44} rounded={14} />
+            <SkeletonBlock width="50%" height={14} rounded={6} />
+          </XStack>
+        ) : topExpenses.length === 0 ? (
+          <EmptyLine text={t("reportsTab.topEmpty")} />
+        ) : (
+          topExpenses
+            .slice(0, 3)
+            .map((item, i) => (
+              <TopExpenseRow
+                key={item.id}
+                item={item}
+                first={i === 0}
+                locale={locale}
+                emoji={iconFor(item.category, "expense")}
+                currency={report.filters.currency}
+              />
+            ))
+        )}
+      </View>
+    </Section>
+  ) : null;
+
+  const positionBlock = report ? (
+    <PositionCard position={positionQuery.data} loading={positionQuery.isLoading} currency={report.filters.currency} locale={locale} />
+  ) : null;
+
   return (
     <YStack flex={1} bg="$canvas" pt={insets.top}>
       <ScrollView
@@ -399,7 +563,7 @@ export default function ReportsScreen() {
           />
         }
       >
-        <View ref={contentRef} collapsable={false}>
+        <View ref={contentRef} collapsable={false} {...(desktop ? { width: "100%", maxW: wide ? 1180 : 720, self: "center", pt: space[4] } : null)}>
           {/* Título y descargar el reporte (PDF o Excel). */}
           <XStack items="center" justify="space-between" px={space[5]} gap={space[3]}>
             <FText accessibilityRole="header" maxFontSizeMultiplier={COMPACT_FONT_SCALE} style={TAB_TITLE}>
@@ -428,64 +592,22 @@ export default function ReportsScreen() {
             )}
           </XStack>
 
-          {/* Periodo: Semana, Mes o Año; flechas entre periodos y la cuenta. */}
-          <View mx={space[5]} mt={10}>
-            <SegmentedControl
-              options={PERIODS.map((p) => ({ value: p, label: t(`reportsTab.periods.${p}`) }))}
-              value={kind}
-              onChange={changeKind}
-              accessibilityLabel={t("reportsTab.periodsLabel")}
-            />
-          </View>
-          {/* El periodo tiene su fila: con una cuenta de nombre largo, la fecha ya no se corta. */}
-          <XStack mx={space[5]} mt={12} items="center" justify="space-between" gap={space[2]}>
-            <ArrowButton label={t("reportsTab.previous")} onPress={() => setStart(shiftPeriod(kind, start, -1))}>
-              <ChevronLeft size={20} color="$ink" strokeWidth={2} />
-            </ArrowButton>
-            <FText
-              numberOfLines={2}
-              maxFontSizeMultiplier={1.5}
-              style={{ flex: 1, textAlign: "center", fontFamily: fontFace.display[700], fontSize: 16, lineHeight: 21 }}
-              accessibilityLiveRegion="polite"
-            >
-              {periodTitle(kind, start, locale)}
-            </FText>
-            <ArrowButton label={t("reportsTab.next")} disabled={current} onPress={() => setStart(shiftPeriod(kind, start, 1))}>
-              <ChevronRight size={20} color="$ink" strokeWidth={2} />
-            </ArrowButton>
-          </XStack>
-          {/* Los filtros, debajo y con todo el ancho: la cuenta con su icono para que se lea como filtro. */}
-          <XStack mx={space[5]} mt={10} items="center" gap={6} flexWrap="wrap">
-            <View shrink={1}>
-              <Pill
-                icon={<Wallet size={14} color="$ink" strokeWidth={2} />}
-                label={accountLabel}
-                a11yLabel={`${t("reportsTab.account")}: ${accountLabel}`}
-                onPress={() => setSheet("account")}
-              />
-            </View>
-            {currencies.length > 1 ? (
-              <Pill label={selectedCurrency} a11yLabel={`${t("reportsTab.currency")}: ${selectedCurrency}`} onPress={() => setSheet("currency")} />
-            ) : null}
-            {/* Lejos del periodo actual, un toque para volver a él en lugar de ir de uno en uno con las flechas. */}
-            {!current ? (
-              <PressableScale
-                onPress={() => setStart(periodStart(kind, new Date()))}
-                haptic="select"
-                hitSlop={6}
-                style={{ marginLeft: "auto" }}
-                accessibilityRole="button"
-                accessibilityLabel={t("reportsTab.backToCurrentA11y")}
-              >
-                <XStack height={32} px={12} gap={6} items="center" rounded={radius.pill} bg="$surface">
-                  <RotateCcw size={14} color="$ink" strokeWidth={2.2} />
-                  <FText variant="label" tone="ink" numberOfLines={1} style={{ fontSize: 13, fontFamily: fontFace.sans[600] }}>
-                    {t(`reportsTab.backToCurrent.${kind}`)}
-                  </FText>
-                </XStack>
-              </PressableScale>
-            ) : null}
-          </XStack>
+          {wide ? (
+            // Escritorio: el periodo, las flechas y los filtros caben en una sola fila.
+            <XStack items="center">
+              <View width={400}>{periodPicker}</View>
+              <View width={300}>{periodArrows}</View>
+              <View flex={1} minW={0}>
+                {filterRow}
+              </View>
+            </XStack>
+          ) : (
+            <>
+              {periodPicker}
+              {periodArrows}
+              {filterRow}
+            </>
+          )}
 
           {currencies.length > 1 ? (
             // Varias monedas (I-07): el aviso va en una tarjeta `surface`.
@@ -513,90 +635,28 @@ export default function ReportsScreen() {
             <ReportSkeleton />
           ) : report ? (
             <>
-              <StatusCard report={report} kind={kind} previousLabel={previousLabel} />
-
-              <Section title={t(`reportsTab.flow.${kind}`)}>
-                <View>
-                  {(kind === "week" && weekQuery.isLoading) || columns.length === 0 ? (
-                    kind === "week" && weekQuery.isLoading ? (
-                      <SkeletonBlock width="100%" height={120} rounded={16} />
-                    ) : (
-                      <EmptyLine text={t("reportsTab.flowEmpty")} />
-                    )
-                  ) : columns.every((c) => c.income === 0 && c.expenses === 0) ? (
-                    <EmptyLine text={t("reportsTab.flowEmpty")} />
-                  ) : (
-                    <FlowChart columns={columns} currency={report.filters.currency} initialIndex={initialIndex} />
-                  )}
-                </View>
-              </Section>
-
-              <Section
-                title={t("reportsTab.categories")}
-                trailing={
-                  rows.length > 0 ? (
-                    <FText variant="caption" tone="inkFaint">
-                      {t("reportsTab.vs", { period: previousLabel })}
-                    </FText>
-                  ) : null
-                }
-              >
-                <View>
-                  {rows.length === 0 ? (
-                    <EmptyLine text={t("reportsTab.categoriesEmpty")} />
-                  ) : (
-                    <CategoryBreakdown
-                      rows={rows}
-                      currency={report.filters.currency}
-                      onOpen={openCategory}
-                      onReveal={revealRow}
-                      iconFor={(name) => iconFor(name, "expense")}
-                    />
-                  )}
-                </View>
-              </Section>
-
-              <Section
-                title={t("reportsTab.topExpenses")}
-                trailing={
-                  topExpenses.length > 3 ? (
-                    <PressableScale onPress={() => setSheet("top")} haptic="tap" hitSlop={8} accessibilityRole="button">
-                      <XStack items="center" gap={2}>
-                        <FText maxFontSizeMultiplier={COMPACT_FONT_SCALE} style={{ fontSize: 14, lineHeight: 19, fontFamily: fontFace.display[700] }}>
-                          {t("reportsTab.seeAll")}
-                        </FText>
-                        <ChevronRight size={16} color="$ink" strokeWidth={2.2} />
-                      </XStack>
-                    </PressableScale>
-                  ) : null
-                }
-              >
-                <View>
-                  {topQuery.isLoading ? (
-                    <XStack items="center" gap={12} py={10}>
-                      <SkeletonBlock width={44} height={44} rounded={14} />
-                      <SkeletonBlock width="50%" height={14} rounded={6} />
-                    </XStack>
-                  ) : topExpenses.length === 0 ? (
-                    <EmptyLine text={t("reportsTab.topEmpty")} />
-                  ) : (
-                    topExpenses
-                      .slice(0, 3)
-                      .map((item, i) => (
-                        <TopExpenseRow
-                          key={item.id}
-                          item={item}
-                          first={i === 0}
-                          locale={locale}
-                          emoji={iconFor(item.category, "expense")}
-                          currency={report.filters.currency}
-                        />
-                      ))
-                  )}
-                </View>
-              </Section>
-
-              <PositionCard position={positionQuery.data} loading={positionQuery.isLoading} currency={report.filters.currency} locale={locale} />
+              {wide ? (
+                // Escritorio: el estado, el flujo y el patrimonio a la izquierda; en qué se fue el dinero a la derecha.
+                <XStack items="flex-start" gap={space[4]}>
+                  <YStack flex={1} minW={0}>
+                    {statusBlock}
+                    {flowBlock}
+                    {positionBlock}
+                  </YStack>
+                  <YStack flex={1} minW={0}>
+                    {categoriesBlock}
+                    {topBlock}
+                  </YStack>
+                </XStack>
+              ) : (
+                <>
+                  {statusBlock}
+                  {flowBlock}
+                  {categoriesBlock}
+                  {topBlock}
+                  {positionBlock}
+                </>
+              )}
             </>
           ) : null}
         </View>

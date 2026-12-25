@@ -32,6 +32,7 @@ import { parseDateString, todayDateString } from "../src/finance/dates";
 import { localizeDecimal } from "../src/finance/formatAmount";
 import { parseDecimalInput } from "../src/forms";
 import { getAppLocale } from "../src/i18n";
+import { hasMaps } from "../src/config/platformFeatures";
 import type { CapturedLocation } from "../src/location/captureLocation";
 import { AccountSheet } from "../src/movement-form/AccountSheet";
 import { CategorySheet } from "../src/movement-form/CategorySheet";
@@ -499,14 +500,16 @@ export default function PendingReviewScreen() {
                     muted={!note.trim()}
                     onPress={() => setSheet("note")}
                   />
-                  <DataRow
-                    divider
-                    icon={<MapPin size={16} color="$inkMuted" strokeWidth={2} />}
-                    label={t("pendingScreen.location")}
-                    value={location?.formattedAddress?.split(",")[0] || (location ? "·" : t("pendingScreen.optional"))}
-                    muted={!location}
-                    onPress={() => setSheet("location")}
-                  />
+                  {hasMaps ? (
+                    <DataRow
+                      divider
+                      icon={<MapPin size={16} color="$inkMuted" strokeWidth={2} />}
+                      label={t("pendingScreen.location")}
+                      value={location?.formattedAddress?.split(",")[0] || (location ? "·" : t("pendingScreen.optional"))}
+                      muted={!location}
+                      onPress={() => setSheet("location")}
+                    />
+                  ) : null}
                 </>
               ) : null}
             </FintCard>

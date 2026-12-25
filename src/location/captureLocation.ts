@@ -1,4 +1,5 @@
 import { addressParts, formatAddress, type AddressParts } from './places'
+import { reverseGeocodePoint } from './reverseGeocode'
 import { autocompletePlaces, createPlacesSession, getPlaceDetails, type PlaceCategory } from './placesApi'
 
 export type LocationPermissionState = 'granted' | 'denied' | 'undetermined'
@@ -68,7 +69,7 @@ export async function requestAndCaptureLocation(): Promise<CapturedLocation | nu
     }
     const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced })
     const { latitude, longitude, accuracy } = position.coords
-    const address = await reverseGeocodeDetailed(Location, latitude, longitude)
+    const address = await reverseGeocodeDetailed(latitude, longitude)
     return { latitude, longitude, formattedAddress: address.formattedAddress, parts: address.parts, accuracy: accuracy ?? null }
   } catch (error) {
     console.warn('[My Fint Location] capture failed', error instanceof Error ? error.message : String(error))
@@ -83,7 +84,10 @@ export async function getLastKnownPosition(): Promise<{ latitude: number; longit
   try {
     const permissions = await Location.getForegroundPermissionsAsync()
     if (!permissions.granted) return null
-    const position = await Location.getLastKnownPositionAsync()
+    // El navegador no guarda la última posición: con el permiso ya dado, se acepta una de hace menos de 5 minutos.
+    const position =
+      (await Location.getLastKnownPositionAsync()) ??
+      (process.env.EXPO_OS === 'web' ? await Location.getCurrentPositionAsync({ maximumAge: 5 * 60_000, timeout: 8_000 } as object) : null)
     if (!position) return null
     return { latitude: position.coords.latitude, longitude: position.coords.longitude, accuracy: position.coords.accuracy ?? null }
   } catch {
@@ -91,13 +95,9 @@ export async function getLastKnownPosition(): Promise<{ latitude: number; longit
   }
 }
 
-async function reverseGeocodeDetailed(
-  Location: LocationModule,
-  latitude: number,
-  longitude: number,
-): Promise<{ formattedAddress: string | null; parts: AddressParts | null }> {
+async function reverseGeocodeDetailed(latitude: number, longitude: number): Promise<{ formattedAddress: string | null; parts: AddressParts | null }> {
   try {
-    const [place] = await Location.reverseGeocodeAsync({ latitude, longitude })
+    const place = await reverseGeocodePoint(latitude, longitude)
     if (!place) return { formattedAddress: null, parts: null }
     return { formattedAddress: formatAddress(place), parts: addressParts(place) }
   } catch {
@@ -105,22 +105,18 @@ async function reverseGeocodeDetailed(
   }
 }
 
-async function reverseGeocode(Location: LocationModule, latitude: number, longitude: number): Promise<string | null> {
-  return (await reverseGeocodeDetailed(Location, latitude, longitude)).formattedAddress
+async function reverseGeocode(latitude: number, longitude: number): Promise<string | null> {
+  return (await reverseGeocodeDetailed(latitude, longitude)).formattedAddress
 }
 
 /** Dirección legible para un punto ya elegido (arrastre en el mapa, resultado de búsqueda). Nunca lanza. */
 export async function describeLocation(latitude: number, longitude: number): Promise<string | null> {
-  const Location = await loadLocation()
-  if (!Location) return null
-  return reverseGeocode(Location, latitude, longitude)
+  return reverseGeocode(latitude, longitude)
 }
 
 /** Lo mismo que {@link describeLocation}, con la dirección también en tres niveles. Nunca lanza. */
 export async function describeLocationDetailed(latitude: number, longitude: number): Promise<{ formattedAddress: string | null; parts: AddressParts | null }> {
-  const Location = await loadLocation()
-  if (!Location) return { formattedAddress: null, parts: null }
-  return reverseGeocodeDetailed(Location, latitude, longitude)
+  return reverseGeocodeDetailed(latitude, longitude)
 }
 
 async function searchSuggestionsFallback(query: string, limit: number): Promise<LocationSuggestion[]> {
@@ -130,7 +126,7 @@ async function searchSuggestionsFallback(query: string, limit: number): Promise<
     const matches = await Location.geocodeAsync(query)
     const results = await Promise.all(
       matches.slice(0, limit).map(async (match) => {
-        const address = await reverseGeocode(Location, match.latitude, match.longitude)
+        const address = await reverseGeocode(match.latitude, match.longitude)
         const [primaryText, ...rest] = (address ?? '').split(', ')
         return {
           placeId: null,

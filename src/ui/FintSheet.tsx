@@ -10,10 +10,12 @@ import { SensitiveAmountsContext } from "../privacy/SensitiveAmountsProvider";
 import { useThemeMode } from "../theme/ThemeMode";
 import { motion, radius, shadows, space } from "../theme/tokens";
 import { fontFace, textStyles } from "../theme/typography";
+import { DesktopSheet } from "./DesktopSheet";
 import { FText } from "./FText";
 import { IconButton } from "./IconButton";
 import { useHoldModal } from "./ModalScope";
 import { PressableScale } from "./PressableScale";
+import { useDesktop } from "./useDesktop";
 
 /**
  * Desde que la hoja empieza a moverse hasta que se ve en su lugar con `spring-sheet` (el resorte sigue asentándose un
@@ -64,9 +66,29 @@ export interface FintSheetProps {
  * velo, con el botón de la cabecera o con "atrás" en Android. En oscuro lleva
  * un filete `line` arriba porque la sombra no se ve.
  *
- * Todo lo que se elige dentro de un formulario se elige en una de estas.
+ * Todo lo que se elige dentro de un formulario se elige en una de estas. En la web de escritorio es una ventana
+ * centrada (`DesktopSheet`).
  */
-export function FintSheet({
+export function FintSheet(props: FintSheetProps) {
+  const { desktop } = useDesktop();
+  if (!desktop) return <BottomSheet {...props} />;
+  return (
+    <DesktopSheet
+      open={props.open}
+      onClose={props.onClose}
+      onOpened={props.onOpened}
+      title={props.title}
+      heightPercent={props.snapPoints?.[0]}
+      scrollable={props.scrollable ?? false}
+      hero={props.hero}
+      header={<SheetHeader {...props} />}
+    >
+      {props.children}
+    </DesktopSheet>
+  );
+}
+
+function BottomSheet({
   open,
   onClose,
   title,
@@ -86,7 +108,6 @@ export function FintSheet({
   const reduceMotion = useReducedMotion();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
-  const { t } = useTranslation();
   // La hoja se dibuja en el portal de Tamagui, fuera de los proveedores de la app: se vuelve a proveer
   // "Ocultar montos" para que un `Amount` dentro de la hoja lo respete.
   const sensitiveAmounts = useContext(SensitiveAmountsContext);
@@ -124,48 +145,6 @@ export function FintSheet({
   useEffect(() => () => {
     if (settleTimer.current) clearTimeout(settleTimer.current);
   }, []);
-
-  // Cabecera de la marca D (G-05, G-06, F-11): título a 24 (18 en `compact`), la línea de abajo a 14 en `inkMuted`,
-  // la X en un círculo `surface` de 40 y, si la hoja tiene acción propia ("Listo"), un botón amarillo de 40.
-  const header =
-    title || headerAction ? (
-      <XStack items={subtitle ? "flex-start" : "center"} justify="space-between" gap={space[3]} pt={4} px={space[5]}>
-        <YStack flex={1} minW={0}>
-          {title ? (
-            <FText
-              accessibilityRole="header"
-              numberOfLines={1}
-              maxFontSizeMultiplier={1.5}
-              style={
-                titleSize === "compact"
-                  ? { fontFamily: fontFace.display[700], fontSize: 18, lineHeight: 23, letterSpacing: -0.3 }
-                  : { fontFamily: fontFace.display[700], fontSize: 24, lineHeight: 30, letterSpacing: -0.5 }
-              }
-            >
-              {title}
-            </FText>
-          ) : null}
-          {subtitle ? (
-            <FText tone="inkMuted" numberOfLines={1} style={{ fontSize: 14, lineHeight: 19, marginTop: 2 }}>
-              {subtitle}
-            </FText>
-          ) : null}
-        </YStack>
-        {headerAction ? (
-          <PressableScale onPress={headerAction.onPress} haptic="tap" hitSlop={4} accessibilityRole="button">
-            <XStack height={40} px={16} rounded={999} bg="$brand" items="center">
-              <FText color="$onBrand" maxFontSizeMultiplier={1.3} style={{ fontFamily: fontFace.display[700], fontSize: 14, lineHeight: 19 }}>
-                {headerAction.label}
-              </FText>
-            </XStack>
-          </PressableScale>
-        ) : hideClose ? (
-          <YStack height={40} />
-        ) : (
-          <IconButton label={t("actions.close")} tone="default" size={40} icon={<X size={20} color="$ink" strokeWidth={2} />} onPress={onClose} />
-        )}
-      </XStack>
-    ) : null;
 
   return (
     <Sheet
@@ -219,7 +198,7 @@ export function FintSheet({
           ) : (
             <YStack self="center" width={38} height={5} rounded={999} bg="$lineStrong" opacity={0.45} mt={8} mb={4} />
           )}
-          {header}
+          <SheetHeader title={title} subtitle={subtitle} headerAction={headerAction} titleSize={titleSize} hideClose={hideClose} onClose={onClose} />
           <SensitiveAmountsContext.Provider value={sensitiveAmounts}>
             {scrollable ? <Sheet.ScrollView showsVerticalScrollIndicator={false}>{children}</Sheet.ScrollView> : children}
           </SensitiveAmountsContext.Provider>
@@ -228,6 +207,60 @@ export function FintSheet({
         </YStack>
       </Sheet.Frame>
     </Sheet>
+  );
+}
+
+/**
+ * Cabecera de la marca D (G-05, G-06, F-11): título a 24 (18 en `compact`), la línea de abajo a 14 en `inkMuted`, la X
+ * en un círculo `surface` de 40 y, si la hoja tiene acción propia ("Listo"), un botón amarillo de 40.
+ */
+function SheetHeader({
+  title,
+  subtitle,
+  headerAction,
+  titleSize = "title",
+  hideClose = false,
+  onClose,
+}: Pick<FintSheetProps, "title" | "subtitle" | "headerAction" | "titleSize" | "hideClose" | "onClose">) {
+  const { t } = useTranslation();
+  if (!title && !headerAction) return null;
+  return (
+    <XStack items={subtitle ? "flex-start" : "center"} justify="space-between" gap={space[3]} pt={4} px={space[5]}>
+      <YStack flex={1} minW={0}>
+        {title ? (
+          <FText
+            accessibilityRole="header"
+            numberOfLines={1}
+            maxFontSizeMultiplier={1.5}
+            style={
+              titleSize === "compact"
+                ? { fontFamily: fontFace.display[700], fontSize: 18, lineHeight: 23, letterSpacing: -0.3 }
+                : { fontFamily: fontFace.display[700], fontSize: 24, lineHeight: 30, letterSpacing: -0.5 }
+            }
+          >
+            {title}
+          </FText>
+        ) : null}
+        {subtitle ? (
+          <FText tone="inkMuted" numberOfLines={1} style={{ fontSize: 14, lineHeight: 19, marginTop: 2 }}>
+            {subtitle}
+          </FText>
+        ) : null}
+      </YStack>
+      {headerAction ? (
+        <PressableScale onPress={headerAction.onPress} haptic="tap" hitSlop={4} accessibilityRole="button">
+          <XStack height={40} px={16} rounded={999} bg="$brand" items="center">
+            <FText color="$onBrand" maxFontSizeMultiplier={1.3} style={{ fontFamily: fontFace.display[700], fontSize: 14, lineHeight: 19 }}>
+              {headerAction.label}
+            </FText>
+          </XStack>
+        </PressableScale>
+      ) : hideClose ? (
+        <YStack height={40} />
+      ) : (
+        <IconButton label={t("actions.close")} tone="default" size={40} icon={<X size={20} color="$ink" strokeWidth={2} />} onPress={onClose} />
+      )}
+    </XStack>
   );
 }
 

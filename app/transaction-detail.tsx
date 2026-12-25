@@ -9,6 +9,7 @@ import Svg, { Path } from "react-native-svg";
 import { useTheme, View, XStack, YStack } from "tamagui";
 import { financeApi } from "../src/api/finance";
 import { MiniMap } from "../src/components/MiniMap";
+import { hasMaps } from "../src/config/platformFeatures";
 import { getCategoryLabel } from "../src/finance/categoryLabels";
 import { formatMoney } from "../src/api/mappers";
 import { useCategoryIcons } from "../src/finance/useCategoryIcons";
@@ -285,11 +286,13 @@ export default function TransactionDetailScreen() {
                   <FText tone="inkFaint" style={DATA_LABEL}>
                     {t("movementForm.location")}
                   </FText>
-                  <PressableScale onPress={() => setSheet("location")} haptic="tap" hitSlop={12} accessibilityRole="button" accessibilityLabel={`${t("movementDetail.editLocation")} ${t("movementForm.location")}`}>
-                    <FText maxFontSizeMultiplier={1.3} style={{ fontFamily: fontFace.display[700], fontSize: 13, lineHeight: 18 }}>
-                      {t("movementDetail.editLocation")}
-                    </FText>
-                  </PressableScale>
+                  {hasMaps ? (
+                    <PressableScale onPress={() => setSheet("location")} haptic="tap" hitSlop={12} accessibilityRole="button" accessibilityLabel={`${t("movementDetail.editLocation")} ${t("movementForm.location")}`}>
+                      <FText maxFontSizeMultiplier={1.3} style={{ fontFamily: fontFace.display[700], fontSize: 13, lineHeight: 18 }}>
+                        {t("movementDetail.editLocation")}
+                      </FText>
+                    </PressableScale>
+                  ) : null}
                 </XStack>
                 <FText style={{ ...DATA_VALUE, marginTop: 4 }}>{place.primary ?? t("movementDetail.savedPlace")}</FText>
                 {place.secondary ? (
@@ -297,13 +300,15 @@ export default function TransactionDetailScreen() {
                     {place.secondary}
                   </FText>
                 ) : null}
-                <View mt={10}>
-                  <MiniMap latitude={location.latitude} longitude={location.longitude} height={96} rounded={16} accessibilityLabel={t("location.mapAccessibility")} />
-                </View>
+                {hasMaps ? (
+                  <View mt={10}>
+                    <MiniMap latitude={location.latitude} longitude={location.longitude} height={96} rounded={16} accessibilityLabel={t("location.mapAccessibility")} />
+                  </View>
+                ) : null}
               </YStack>
-            ) : (
+            ) : hasMaps ? (
               <DataRow divider label={t("movementForm.location")} value={t("movementDetail.addLocation")} muted onPress={() => setSheet("location")} />
-            )}
+            ) : null}
           </YStack>
         </View>
 

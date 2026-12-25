@@ -18,18 +18,21 @@ import Animated, {
   useSharedValue,
   type SharedValue,
 } from "react-native-reanimated";
-import { useSafeAreaFrame, useSafeAreaInsets } from "react-native-safe-area-context";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, useTheme, View, XStack, YStack } from "tamagui";
 import { financeApi } from "../src/api/finance";
 import { getAccountRowIcon } from "../src/finance/accountTypes";
 import { amountParts, formatAmount, THIN_SPACE } from "../src/finance/formatAmount";
 import { getAppLocale, getCurrentAppLanguage } from "../src/i18n";
 import { shortDay } from "../src/movement-form/DateSheet";
+import { useDesktop } from "../src/ui/useDesktop";
+import { useScreenFrame } from "../src/ui/useScreenFrame";
+import { hasSystemNotifications } from "../src/config/platformFeatures";
 import { requestAndRegisterPushInstallation, type PushPermissionState } from "../src/notifications/pushNotifications";
 import { DemoRound, Enter, useAfter, useDemoCycle, useTween } from "../src/onboarding/demoMotion";
 import { ONBOARDING_SLIDES, primaryAction, slideAt, type OnboardingSlide } from "../src/onboarding/steps";
 import { useThemeMode } from "../src/theme/ThemeMode";
-import { COMPACT_FONT_SCALE, shadows, space } from "../src/theme/tokens";
+import { COMPACT_FONT_SCALE, radius, shadows, space } from "../src/theme/tokens";
 import { fontFace, textStyles } from "../src/theme/typography";
 import { FintButton, FintSpinner, FText, IconButton, Monogram, notify, PressableScale } from "../src/ui";
 import { BrandSymbol } from "../src/ui/BrandSymbol";
@@ -42,6 +45,7 @@ const FOOTER_HEIGHT = 8 + 18 + 56 + 20;
 const NOT_NOW_HEIGHT = 6 + 56;
 /** Alto de la ilustración desde `COMPACT_FONT_SCALE`, cuando la pantalla se desplaza. */
 const COMPACT_ART_HEIGHT = 230;
+const DESKTOP_WINDOW = { width: 480, height: 820 };
 /**
  * Las dos piezas de la bienvenida van sobre la losa amarilla en los dos temas, así que sus colores no siguen al
  * tema: la boleta del patrimonio en papel blanco y el aviso de vencimiento en tinta.
@@ -77,7 +81,11 @@ export default function OnboardingScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const insets = useSafeAreaInsets();
-  const { width, height } = useSafeAreaFrame();
+  const { desktop } = useDesktop();
+  const screen = useScreenFrame();
+  // En la web de escritorio la bienvenida es una ventana centrada; las láminas miden lo que ella.
+  const width = desktop ? Math.min(screen.width, DESKTOP_WINDOW.width) : screen.width;
+  const height = desktop ? Math.min(screen.height - 48, DESKTOP_WINDOW.height) : screen.height;
   const { themeMode } = useThemeMode();
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
   const scrollX = useSharedValue(0);
@@ -85,7 +93,7 @@ export default function OnboardingScreen() {
   const [pushState, setPushState] = useState<PushState>(null);
   const [isRequestingPush, setIsRequestingPush] = useState(false);
   const last = ONBOARDING_SLIDES.length - 1;
-  const action = primaryAction(index, pushState !== null);
+  const action = primaryAction(index, !hasSystemNotifications || pushState !== null);
 
   const completeMutation = useMutation({
     mutationFn: async () => {
@@ -182,7 +190,7 @@ export default function OnboardingScreen() {
     </XStack>
   );
 
-  return (
+  const content = (
     <View flex={1} bg="$background">
       <Animated.ScrollView
         ref={scrollRef}
@@ -214,7 +222,7 @@ export default function OnboardingScreen() {
         <PageDots scrollX={scrollX} width={width} />
         <YStack gap={6}>
           <PrimaryButton scrollX={scrollX} width={width} label={primaryLabel} busy={busy} onSlab={index === 0} icon={null} onPress={onPrimary} />
-          {index === last ? (
+          {hasSystemNotifications && index === last ? (
             pushState === null ? (
               <FintButton variant="ghost" pending={busy} onPress={() => setPushState("skipped")}>
                 {t("onboardingScreen.notNow")}
@@ -232,6 +240,15 @@ export default function OnboardingScreen() {
           ) : null}
         </YStack>
       </YStack>
+    </View>
+  );
+
+  if (!desktop) return content;
+  return (
+    <View flex={1} bg="$surfaceSunken" items="center" justify="center">
+      <View width={width} height={height} overflow="hidden" style={{ borderRadius: radius.xl, boxShadow: shadows[themeMode].sheet }}>
+        {content}
+      </View>
     </View>
   );
 }
