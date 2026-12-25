@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Bell, ChevronDown, Ellipsis, Eye, EyeOff, ReceiptText, ScanLine, Search, Wallet } from "@tamagui/lucide-icons-2";
+import { ArrowDown, ArrowUp, Bell, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, Eye, EyeOff, ReceiptText, ScanLine, Search, Wallet } from "@tamagui/lucide-icons-2";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Image, Pressable, useWindowDimensions, type LayoutChangeEvent } from "react-native";
@@ -29,6 +29,7 @@ import { SkeletonGroup } from "../components/Skeleton";
 import { AmountSkeleton } from "../ui/AmountSkeleton";
 import { riseIn } from "../ui/entering";
 import { haptics } from "../ui/haptics";
+import { useDesktop } from "../ui/useDesktop";
 
 export interface HeroPage {
   key: string;
@@ -94,6 +95,7 @@ export function HomeHero(props: HomeHeroProps) {
   const { themeMode } = useThemeMode();
   const { fontScale } = useWindowDimensions();
   const large = fontScale >= COMPACT_FONT_SCALE;
+  const { desktop } = useDesktop();
   const [topHeight, setTopHeight] = useState(TICKET_TOP);
   const page = pages[Math.min(index, pages.length - 1)];
   // La moneda va en el selector: el saldo nunca suma monedas distintas, así que se dice en cuál está.
@@ -216,7 +218,20 @@ export function HomeHero(props: HomeHeroProps) {
           </View>
         </Animated.View>
 
-        <Dots count={pages.length} index={index} />
+        {desktop && pages.length > 1 ? (
+          // Con mouse no se desliza: flechas a los lados de los puntos.
+          <XStack items="center" justify="center" gap={space[3]} mt={space[2]}>
+            <AccountArrow label={t("home.previousAccount")} onPress={() => onIndexChange((index - 1 + pages.length) % pages.length)}>
+              <ChevronLeft size={18} color="$ink" strokeWidth={2} />
+            </AccountArrow>
+            <Dots count={pages.length} index={index} inline />
+            <AccountArrow label={t("home.nextAccount")} onPress={() => onIndexChange((index + 1) % pages.length)}>
+              <ChevronRight size={18} color="$ink" strokeWidth={2} />
+            </AccountArrow>
+          </XStack>
+        ) : (
+          <Dots count={pages.length} index={index} />
+        )}
       </Animated.View>
     </YStack>
   );
@@ -545,10 +560,21 @@ function SwipeableBalance({
   );
 }
 
-function Dots({ count, index }: { count: number; index: number }) {
+/** Flecha para pasar de cuenta, solo en la web de escritorio. */
+function AccountArrow({ label, onPress, children }: { label: string; onPress: () => void; children: ReactNode }) {
+  return (
+    <PressableScale onPress={onPress} accessibilityRole="button" accessibilityLabel={label}>
+      <View width={32} height={32} rounded={999} bg="$surface" items="center" justify="center">
+        {children}
+      </View>
+    </PressableScale>
+  );
+}
+
+function Dots({ count, index, inline = false }: { count: number; index: number; inline?: boolean }) {
   if (count < 2) return null;
   return (
-    <XStack gap={6} mt={space[3]} self="center" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+    <XStack gap={6} mt={inline ? 0 : space[3]} self="center" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       {Array.from({ length: count }, (_, i) => (
         <Dot key={i} active={i === index} />
       ))}

@@ -10,6 +10,7 @@ import { setTabsVisible } from "../../src/api/refreshFinance";
 import { FintTabBar } from "../../src/components/FintTabBar";
 import { RecordSheet } from "../../src/components/RecordSheet";
 import { TabFirstMount } from "../../src/components/TabFirstMount";
+import { useDesktop } from "../../src/ui/useDesktop";
 
 /**
  * Cuatro tabs y un botón central que abre la hoja de registro. Registrar es lo
@@ -49,6 +50,8 @@ export default function TabLayout() {
       offFocus();
     };
   }, [navigation]);
+  // En escritorio la navegación va en el menú lateral (`DesktopShell`).
+  const { desktop } = useDesktop();
   const [recordOpen, setRecordOpen] = useState(false);
 
   // Estable mientras no cambie el foco: si cambiara con cada render, cada cambio de tab volvería a renderizar las cuatro.
@@ -82,9 +85,9 @@ export default function TabLayout() {
         // cuando lo tapa del todo una pantalla opaca ya asentada: el formulario transparente lo deja ver.
         // "Elegido" se lee del estado de este navegador: `navigation.isFocused()` da falso con algo encima.
         screenLayout={screenLayout}
-        tabBar={(props) => (
-          <FintTabBar {...props} centerAction={{ label: t("home.record.fab"), onPress: () => setRecordOpen(true) }} />
-        )}
+        tabBar={(props) =>
+          desktop ? null : <FintTabBar {...props} centerAction={{ label: t("home.record.fab"), onPress: () => setRecordOpen(true) }} />
+        }
         screenOptions={{
           tabBarActiveTintColor: theme.brand.val,
           tabBarInactiveTintColor: theme.inkFaint.val,

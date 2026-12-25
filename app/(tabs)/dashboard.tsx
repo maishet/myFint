@@ -35,6 +35,8 @@ import { RecentMovementsCard } from "../../src/home/RecentMovementsCard";
 import { SpendingCard } from "../../src/home/SpendingCard";
 import { useHomeData } from "../../src/home/useHomeData";
 import { useHomeLayout } from "../../src/home/useHomeLayout";
+import type { HomeSectionId } from "../../src/home/layout";
+import type { DashboardOverview } from "../../src/api/types";
 import { COMPACT_FONT_SCALE, motion, radius, space, ticket } from "../../src/theme/tokens";
 import { fontFace } from "../../src/theme/typography";
 import { useScreenStatusBar } from "../../src/theme/useScreenStatusBar";
@@ -44,6 +46,7 @@ import { riseIn } from "../../src/ui/entering";
 import { bellState } from "../../src/notifications/logic";
 import { useNotificationsFeed } from "../../src/notifications/useNotificationsFeed";
 import { haptics } from "../../src/ui/haptics";
+import { useDesktop } from "../../src/ui/useDesktop";
 
 /** Tirón (ya con goma) que dispara el refresco. */
 const PULL_TRIGGER = 80;
@@ -78,6 +81,7 @@ export default function DashboardScreen() {
   const [moreOpen, setMoreOpen] = useState(false);
   const [customizeOpen, setCustomizeOpen] = useState(false);
   const homeLayout = useHomeLayout();
+  const { desktop, wide } = useDesktop();
 
   // Primero se resuelve la cuenta mirada en el hero; con ella se filtra el gasto del mes.
   const [accountsForPages, setAccountsForPages] = useState<{ id: string; name: string }[]>([]);
@@ -110,6 +114,8 @@ export default function DashboardScreen() {
   const page = pages[Math.min(pageIndex, pages.length - 1)];
 
   const scrollY = useSharedValue(0);
+  // En escritorio la boleta no se apaga al bajar ni sale la barra compacta: el menú lateral siempre está a la vista.
+  const restY = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler((e) => {
     scrollY.value = e.contentOffset.y;
   });
@@ -119,7 +125,7 @@ export default function DashboardScreen() {
   // La barra compacta solo recibe toques (y se anuncia al lector de pantalla) cuando ya se ve.
   const [compactActive, setCompactActive] = useState(false);
   useAnimatedReaction(
-    () => scrollY.value > 170,
+    () => !desktop && scrollY.value > 170,
     (active, previous) => {
       if (active !== previous) runOnJS(setCompactActive)(active);
     },
@@ -130,8 +136,8 @@ export default function DashboardScreen() {
   // Con la pestaña en segundo plano la pantalla se congela y ese aviso puede perderse: al volver, se resincroniza.
   useFocusEffect(
     useCallback(() => {
-      setCompactActive(scrollY.value > 170);
-    }, [scrollY]),
+      setCompactActive(!desktop && scrollY.value > 170);
+    }, [desktop, scrollY]),
   );
 
   // Tirar hacia abajo desde el tope: el contenido baja con goma y pasados 80px refresca.
@@ -184,6 +190,7 @@ export default function DashboardScreen() {
   }, [pull, refresh, refreshing, t]);
 
   const pullGesture = Gesture.Pan()
+    .enabled(!desktop)
     .manualActivation(true)
     .onTouchesDown((e, manager) => {
       const touch = e.allTouches[0];
@@ -218,7 +225,91 @@ export default function DashboardScreen() {
     opacity: interpolate(pull.value, [16, PULL_HOLD], [0, 1], Extrapolation.CLAMP),
   }));
 
+  const sections = homeLayout.layout.sections.filter((section) => section.visible);
+
+  const renderSection = (id: HomeSectionId, data: DashboardOverview) =>
+    id === "attention" ? (
+      <AttentionRail
+        key="attention"
+        items={home.attention}
+        upcoming={home.upcoming}
+        column={desktop}
+        onOpen={(item) => router.push(item.kind === "review" ? "/pending-movements" : item.kind === "gmail" ? "/gmail-settings" : "/(tabs)/debts")}
+      />
+    ) : id === "transactions" ? (
+      <RecentMovementsCard key="transactions" transactions={data.recentTransactions} rows={wide ? 6 : undefined} />
+    ) : (
+      <SpendingCard
+        key="spending"
+        currency={data.currency}
+        series={home.spending}
+        categories={home.categories}
+        accountLabel={page?.label ?? t("home.accountsAll")}
+        loading={home.isSpendingLoading}
+      />
+    );
+
+  const customize = homeLayout.available ? (
+    // "Personalizar inicio": ficha `surface` de 36 con el ícono, centrada al pie.
+    <PressableScale onPress={() => setCustomizeOpen(true)} accessibilityRole="button" hitSlop={4} style={{ alignSelf: "center" }}>
+      <XStack items="center" gap={6} minH={36} px={14} rounded={radius.pill} bg="$surface">
+        <SlidersHorizontal size={15} color="$ink" strokeWidth={2} />
+        <FText maxFontSizeMultiplier={COMPACT_FONT_SCALE} style={{ fontFamily: fontFace.sans[600], fontSize: 13, lineHeight: 18 }}>
+          {t("home.customize.link")}
+        </FText>
+      </XStack>
+    </PressableScale>
+  ) : null;
+
   const needsSetup = overview && (overview.accountCount === 0 || overview.recentTransactions.length === 0);
+
+  // Con las dos columnas, el gasto del mes va debajo del saldo y lo demás a la derecha.
+  const split = Boolean(wide && overview && !needsSetup && !home.isLoading && !home.error);
+
+  const hero = (
+    <HomeHero
+      pages={pages}
+      index={pageIndex}
+      onIndexChange={setPageIndex}
+      scrollY={desktop ? restY : scrollY}
+      loading={home.isLoading}
+      unavailable={Boolean(home.error) && !overview}
+      attentionCount={bell.count}
+      hasUnread={bell.dot}
+      onProfile={() => router.push("/settings")}
+      onSearch={() => router.push("/search")}
+      onNotifications={() => router.push("/notifications")}
+      onAccounts={() => router.push("/accounts")}
+      onScan={() => (isComingSoon("photoCapture") ? showSoon("photoCapture") : router.push("/capture-import"))}
+      onPay={() => router.push("/(tabs)/debts")}
+      onMore={() => setMoreOpen(true)}
+      onRefresh={refreshFromAction}
+    />
+  );
+
+  const body = (
+    <YStack flex={desktop && !wide ? undefined : 1} minW={desktop ? 0 : undefined} pt={wide ? 8 : space[6]} gap={space[6]} pb={floatingTabBarHeight(insets.bottom) + space[10]}>
+      {home.isLoading ? (
+        <HomeSkeleton label={t("states.loading")} />
+      ) : home.error ? (
+        <YStack px={space[5]}>
+          <DataStateCard message={t("states.error")} onRetry={() => void home.refetchAll()} />
+        </YStack>
+      ) : overview && needsSetup ? (
+        <GettingStartedCard
+          accountCount={overview.accountCount}
+          currency={overview.currency}
+          hasMovements={overview.recentTransactions.length > 0}
+        />
+      ) : overview ? (
+        <>
+          {/* En el orden de "Personalizar inicio"; las ocultas no salen. */}
+          {sections.filter((s) => !split || s.id !== "spending").map((s) => renderSection(s.id, overview))}
+          {customize}
+        </>
+      ) : null}
+    </YStack>
+  );
 
   return (
     <View flex={1} bg="$canvas">
@@ -233,78 +324,21 @@ export default function DashboardScreen() {
           overScrollMode="never"
         >
           <Animated.View style={[{ flexGrow: 1 }, pullStyle]}>
-            <HomeHero
-              pages={pages}
-              index={pageIndex}
-              onIndexChange={setPageIndex}
-              scrollY={scrollY}
-              loading={home.isLoading}
-              unavailable={Boolean(home.error) && !overview}
-              attentionCount={bell.count}
-              hasUnread={bell.dot}
-              onProfile={() => router.push("/settings")}
-              onSearch={() => router.push("/search")}
-              onNotifications={() => router.push("/notifications")}
-              onAccounts={() => router.push("/accounts")}
-              onScan={() => (isComingSoon("photoCapture") ? showSoon("photoCapture") : router.push("/capture-import"))}
-              onPay={() => router.push("/(tabs)/debts")}
-              onMore={() => setMoreOpen(true)}
-              onRefresh={refreshFromAction}
-            />
-
-            <YStack flex={1} pt={space[6]} gap={space[6]} pb={floatingTabBarHeight(insets.bottom) + space[10]}>
-              {home.isLoading ? (
-                <HomeSkeleton label={t("states.loading")} />
-              ) : home.error ? (
-                <YStack px={space[5]}>
-                  <DataStateCard message={t("states.error")} onRetry={() => void home.refetchAll()} />
+            {desktop ? (
+              // El saldo y el gasto a la izquierda; los avisos y los movimientos a la derecha. Sin ancho, una columna.
+              <View width="100%" maxW={wide ? 1180 : 720} self="center" flexDirection={wide ? "row" : "column"} pt={space[4]}>
+                <YStack flex={wide ? 1.2 : undefined} minW={0}>
+                  {hero}
+                  {split && overview ? <YStack pt={space[6]}>{sections.filter((s) => s.id === "spending").map((s) => renderSection(s.id, overview))}</YStack> : null}
                 </YStack>
-              ) : overview && needsSetup ? (
-                <GettingStartedCard
-                  accountCount={overview.accountCount}
-                  currency={overview.currency}
-                  hasMovements={overview.recentTransactions.length > 0}
-                />
-              ) : overview ? (
-                <>
-                  {/* En el orden de "Personalizar inicio"; las ocultas no salen. */}
-                  {homeLayout.layout.sections
-                    .filter((section) => section.visible)
-                    .map((section) =>
-                      section.id === "attention" ? (
-                        <AttentionRail
-                          key="attention"
-                          items={home.attention}
-                          upcoming={home.upcoming}
-                          onOpen={(item) => router.push(item.kind === "review" ? "/pending-movements" : item.kind === "gmail" ? "/gmail-settings" : "/(tabs)/debts")}
-                        />
-                      ) : section.id === "transactions" ? (
-                        <RecentMovementsCard key="transactions" transactions={overview.recentTransactions} />
-                      ) : (
-                        <SpendingCard
-                          key="spending"
-                          currency={overview.currency}
-                          series={home.spending}
-                          categories={home.categories}
-                          accountLabel={page?.label ?? t("home.accountsAll")}
-                          loading={home.isSpendingLoading}
-                        />
-                      ),
-                    )}
-                  {homeLayout.available ? (
-                    // "Personalizar inicio": ficha `surface` de 36 con el ícono, centrada al pie.
-                    <PressableScale onPress={() => setCustomizeOpen(true)} accessibilityRole="button" hitSlop={4} style={{ alignSelf: "center" }}>
-                      <XStack items="center" gap={6} minH={36} px={14} rounded={radius.pill} bg="$surface">
-                        <SlidersHorizontal size={15} color="$ink" strokeWidth={2} />
-                        <FText maxFontSizeMultiplier={COMPACT_FONT_SCALE} style={{ fontFamily: fontFace.sans[600], fontSize: 13, lineHeight: 18 }}>
-                          {t("home.customize.link")}
-                        </FText>
-                      </XStack>
-                    </PressableScale>
-                  ) : null}
-                </>
-              ) : null}
-            </YStack>
+                {body}
+              </View>
+            ) : (
+              <>
+                {hero}
+                {body}
+              </>
+            )}
           </Animated.View>
         </Animated.ScrollView>
       </GestureDetector>

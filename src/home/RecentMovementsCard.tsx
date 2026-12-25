@@ -20,13 +20,13 @@ const ROWS = 3;
  * Los tres últimos movimientos, como filas sobre `canvas` separadas por un filete (sin tarjeta). Una cuarta fila no
  * dice nada nuevo y el tab está a un toque.
  */
-export function RecentMovementsCard({ transactions }: { transactions: Transaction[] }) {
+export function RecentMovementsCard({ transactions, rows: limit = ROWS }: { transactions: Transaction[]; rows?: number }) {
   const { t, i18n } = useTranslation();
   const router = useRouter();
   const iconFor = useCategoryIcons();
   const reduceMotion = useReducedMotion();
   const locale = getAppLocale(i18n.resolvedLanguage);
-  const rows = transactions.slice(0, ROWS);
+  const rows = transactions.slice(0, limit);
 
   return (
     <YStack px={space[5]}>

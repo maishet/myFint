@@ -10,12 +10,16 @@ import { useThemeMode } from "../theme/ThemeMode";
 import { fintPalette } from "../theme/palette";
 import { motion } from "../theme/tokens";
 import { fontFace } from "../theme/typography";
+import { useDesktop } from "./useDesktop";
 
 const DEFAULT_DURATION = 4000;
 /** Distancia del borde superior a los avisos simples (los de arriba). */
 const TOP_OFFSET = 56;
 /** Separación entre el aviso con acción y la barra de pestañas. */
 const ABOVE_TAB_BAR = 8;
+/** Web de escritorio: sin barra de pestañas y centrado, no a todo el ancho de la ventana. */
+const DESKTOP_WIDTH = 480;
+const DESKTOP_POSITION = { width: DESKTOP_WIDTH, left: "50%", marginLeft: -DESKTOP_WIDTH / 2, marginBottom: 24 - TOP_OFFSET } as const;
 
 /**
  * El aviso con acción va invertido respecto del fondo para despegarse: tarjeta tinta en claro y papel en oscuro.
@@ -104,6 +108,7 @@ export function actionToastOptions(duration: number | undefined, preset: ToastPr
  */
 export function FintToaster() {
   const { themeMode } = useThemeMode();
+  const { desktop } = useDesktop();
   // Dentro del portal puede no llegar el contexto de márgenes seguros: se cae a las medidas iniciales de la ventana.
   const insets = useContext(SafeAreaInsetsContext) ?? initialWindowMetrics?.insets ?? { bottom: 0 };
   reduceMotion = useReducedMotion();
@@ -115,7 +120,7 @@ export function FintToaster() {
       theme={themeMode}
       position="top-center"
       offset={TOP_OFFSET}
-      positionerStyle={{ marginBottom: floatingTabBarHeight(insets.bottom) + ABOVE_TAB_BAR - TOP_OFFSET }}
+      positionerStyle={desktop ? DESKTOP_POSITION : { marginBottom: floatingTabBarHeight(insets.bottom) + ABOVE_TAB_BAR - TOP_OFFSET }}
       gap={10}
       duration={DEFAULT_DURATION}
       visibleToasts={3}

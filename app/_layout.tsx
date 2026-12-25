@@ -39,6 +39,8 @@ import { fontFace, fontFiles } from "../src/theme/typography";
 import { useNotify } from "../src/ui";
 import { isComingSoon } from "../src/config/comingSoon";
 import { lockPhoneOrientation } from "../src/device/lockPhoneOrientation";
+import { DesktopShell } from "../src/desktop/DesktopShell";
+import { stackScreenLayout } from "../src/desktop/stackScreenLayout";
 
 export {
   ErrorBoundary,
@@ -220,7 +222,8 @@ function RootLayoutNav() {
       value={themeMode === "dark" ? darkNavigationTheme : lightNavigationTheme}
     >
       <YStack flex={1}>
-      <Stack>
+      <DesktopShell enabled={!!session && setupComplete === true}>
+      <Stack screenLayout={stackScreenLayout}>
         {/*
           La pantalla de carga y el paso al Inicio van con `fade`, como pide `PantallaCarga`. Fondo de losa: al
           terminar, esta ruta solo redirige (no dibuja nada) y mientras el Inicio monta se veía un destello claro.
@@ -386,6 +389,7 @@ function RootLayoutNav() {
           />
         </Stack.Protected>
       </Stack>
+      </DesktopShell>
       <OfflineBanner />
       </YStack>
     </ThemeProvider>

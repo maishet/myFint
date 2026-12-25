@@ -9,6 +9,7 @@ import { COMPACT_FONT_SCALE, radius, space } from "../theme/tokens";
 import { fontFace } from "../theme/typography";
 import { Chip, FText, SegmentedControl, Ticket, TicketBar } from "../ui";
 import { AmountSkeleton } from "../ui/AmountSkeleton";
+import { useDesktop } from "../ui/useDesktop";
 
 /**
  * La primera visita a un tab: en el primer cuadro se ve el esqueleto de esa pantalla (su título, sus controles y la
@@ -21,11 +22,14 @@ import { AmountSkeleton } from "../ui/AmountSkeleton";
  */
 export function TabFirstMount({ name, title, children }: { name: string; title: string; children: ReactNode }) {
   const [ready, setReady] = useState(false);
+  const { desktop } = useDesktop();
   useEffect(() => {
     const id = requestAnimationFrame(() => setReady(true));
     return () => cancelAnimationFrame(id);
   }, []);
   if (ready) return children;
+  // En escritorio la pantalla real tiene otra forma: un cuadro con el fondo en lugar del esqueleto del teléfono.
+  if (desktop) return <YStack flex={1} bg="$canvas" />;
   return <Placeholder name={name} title={title} />;
 }
 

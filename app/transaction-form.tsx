@@ -62,6 +62,7 @@ import {
 } from "../src/ui";
 import { AmountSkeleton } from "../src/ui/AmountSkeleton";
 import { InlineSheetContext } from "../src/ui/FintSheet";
+import { useDesktop } from "../src/ui/useDesktop";
 import { riseIn } from "../src/ui/entering";
 import { haptics } from "../src/ui/haptics";
 import { useNotify } from "../src/ui/notify";
@@ -98,6 +99,8 @@ export default function TransactionFormScreen() {
   const largeText = fontScale >= COMPACT_FONT_SCALE;
   useScreenStatusBar();
   const reduceMotion = useReducedMotion();
+  // En la web de escritorio: una ventana con el monto y el teclado a la izquierda y los detalles a la derecha.
+  const { desktop } = useDesktop();
   const toast = useNotify();
   const queryClient = useQueryClient();
   const params = useLocalSearchParams<{
@@ -450,15 +453,194 @@ export default function TransactionFormScreen() {
 
   const layout = reduceMotion ? undefined : LinearTransition.springify().damping(26).stiffness(240);
 
+  const amountBlock = (
+    <YStack flex={1} justify="center" minH={170} py={12}>
+      {kind === "transfer" ? (
+        <Animated.View key="transfer" entering={riseIn({ distance: 8, reduceMotion })} exiting={FadeOut.duration(120)}>
+          {loadingAccounts ? (
+            <YStack gap={8} mx={20} mb={12}>
+              <AmountSkeleton width={320} height={64} />
+              <AmountSkeleton width={320} height={64} />
+            </YStack>
+          ) : (
+            <TransferAccounts
+              origin={origin}
+              destination={destination}
+              currency={displayCurrency}
+              onPickOrigin={() => setSheet("origin")}
+              onPickDestination={() => setSheet("destination")}
+              onSwap={() => {
+                setOriginId(destinationId);
+                setDestinationId(originId);
+              }}
+            />
+          )}
+        </Animated.View>
+      ) : null}
+
+      <Animated.View layout={layout}>
+        {/* Monto: 62px, no escala con la letra del sistema. */}
+        <View mt={kind === "transfer" ? 16 : 0} px={20}>
+          <AmountDisplay input={amount} currency={displayCurrency} kind={kind} expectedWidth={desktop ? DESKTOP_AMOUNT_WIDTH : screenWidth - 40} />
+        </View>
+
+        {kind !== "transfer" ? (
+          <Animated.View key="single" entering={riseIn({ distance: 8, reduceMotion })} exiting={FadeOut.duration(120)}>
+            {/* `pb` deja sitio al `hitSlop` de la píldora: Android recorta el área de toque al borde del contenedor. */}
+            <YStack items="center" gap={8} mt={8} pb={PILL_SLOP}>
+              {loadingAccounts ? (
+                <AmountSkeleton width={180} height={34} />
+              ) : noAccounts ? (
+                <FintButton variant="outlined" size="mini" minH={36} px={16} icon={<Plus size={16} />} onPress={() => router.push("/account-form")}>
+                  {t("movementForm.createAccount")}
+                </FintButton>
+              ) : (
+                <AccountPill
+                  label={t(kind === "income" ? "movementForm.to" : "movementForm.from")}
+                  account={account}
+                  currency={movementCurrency}
+                  onPress={() => setSheet("account")}
+                />
+              )}
+              {errors.account ? <ErrorText>{errors.account}</ErrorText> : null}
+              {noAccounts ? (
+                <FText variant="caption" tone="inkFaint">
+                  {t("movementForm.noAccounts")}
+                </FText>
+              ) : null}
+            </YStack>
+          </Animated.View>
+        ) : null}
+
+        {/* Debajo: cómo queda la cuenta, la moneda de la transferencia o el error. */}
+        <View minH={18} mt={kind === "transfer" ? 6 : 0} px={20} items="center">
+          {errors.amount ? (
+            <ErrorText>{errors.amount}</ErrorText>
+          ) : kind === "transfer" ? (
+            <TransferCurrencyLine
+              shared={shared}
+              currency={transferCur}
+              error={errors.transfer}
+              hasBoth={Boolean(origin && destination)}
+              onPick={() => setSheet("currency")}
+            />
+          ) : account && value > 0 ? (
+            <BalanceLine account={account} currency={movementCurrency} amount={value} kind={kind} offset={editOffset} />
+          ) : null}
+        </View>
+      </Animated.View>
+    </YStack>
+  );
+
+  const detailsBlock =
+    largeText ? (
+      // Con letra grande, en lugar de la tira y las fichas, las filas de Detalles con el valor en varias líneas.
+      <DetailsList
+        kind={kind}
+        category={kind !== "transfer" ? (categories.find((c) => c.name === category) ?? null) : null}
+        categoryLabel={category ? getCategoryLabel(category, t) : null}
+        dateLabel={dateLabel}
+        showLocation={showLocation}
+        location={location}
+        placeName={savedPlace?.name ?? null}
+        note={note}
+        onCategory={() => setSheet("category")}
+        onDate={() => setSheet("date")}
+        onLocation={() => setSheet("location")}
+        onNote={() => setSheet("note")}
+        categoryError={errors.category}
+      />
+    ) : (
+      <YStack gap={10}>
+        {/* Categoría: «Todas» abre la hoja; las frecuentes van en una cuadrícula de dos filas con su emoji. */}
+        {kind !== "transfer" ? (
+          <YStack>
+            <CategoryStrip
+              categories={chipCategories.map((c) => ({ category: c, label: getCategoryLabel(c.name, t) }))}
+              value={category}
+              loading={!entered || categoriesQuery.isLoading}
+              onSelect={(name) => {
+                setCategory(name);
+                clearError("category");
+              }}
+              onAll={() => setSheet("category")}
+              allLabel={t("movementForm.allCategoriesA11y")}
+              allShortLabel={t("movementForm.allCategoriesShort")}
+              accessibilityLabel={t("movementForm.category")}
+            />
+            {errors.category ? (
+              <View px={20} mt={6}>
+                <ErrorText align="left">{errors.category}</ErrorText>
+              </View>
+            ) : null}
+          </YStack>
+        ) : null}
+
+        {/* Fecha, Lugar y Nota en fichas que se envuelven en dos filas; llenas en `surface`, vacías con contorno. */}
+        {desktop ? (
+          <DetailsList
+            kind={kind}
+            category={null}
+            categoryLabel={null}
+            hideCategory
+            dateLabel={dateLabel}
+            showLocation={showLocation}
+            location={location}
+            placeName={savedPlace?.name ?? null}
+            note={note}
+            onCategory={() => setSheet("category")}
+            onDate={() => setSheet("date")}
+            onLocation={() => setSheet("location")}
+            onNote={() => setSheet("note")}
+          />
+        ) : (
+          <XStack px={20} gap={6} flexWrap="wrap">
+            <DetailChip icon={<CalendarDays size={16} color="$ink" strokeWidth={2} />} label={dateLabel} a11y={`${t("movementForm.date")}: ${dateLabel}`} onPress={() => setSheet("date")} />
+            {showLocation ? (
+              <DetailChip
+                icon={<MapPin size={16} color={location ? "$ink" : "$inkMuted"} strokeWidth={2} />}
+                label={location ? (savedPlace?.name ?? locationLines(location).primary ?? t("movementForm.location")) : suggestion ? t("movementForm.nearby") : t("movementForm.addLocation")}
+                a11y={location ? `${t("movementForm.location")}: ${savedPlace?.name ?? locationLines(location).primary ?? ""}` : t("movementForm.addLocation")}
+                empty={!location}
+                onPress={() => setSheet("location")}
+              />
+            ) : null}
+            <DetailChip
+              icon={<FileText size={16} color={note.trim() ? "$ink" : "$inkMuted"} strokeWidth={2} />}
+              label={note.trim() || t("movementForm.note")}
+              a11y={note.trim() ? `${t("movementForm.note")}: ${note.trim()}` : t("movementForm.addNote")}
+              empty={!note.trim()}
+              onPress={() => setSheet("note")}
+            />
+          </XStack>
+        )}
+      </YStack>
+    );
+
+  const keypad = <AmountKeypad onKey={onKey} onClear={() => setAmount("")} />;
+
+  const cta = (
+    <View px={20} pt={12} pb={Math.max(insets.bottom, 12) + 4}>
+      <FintButton
+        disabled={loadingAccounts && !noAccounts && !isPending}
+        pending={isPending}
+        icon={isPending ? <FintSpinner color="$onBrand" /> : undefined}
+        onPress={submit}
+      >
+        {ctaLabel}
+      </FintButton>
+    </View>
+  );
+
   return (
-    <InlineSheetContext.Provider value>
+    <InlineSheetContext.Provider value={!desktop}>
       <UnsavedChangesDialog
         open={guard.open}
         onCancel={guard.onCancel}
         onConfirm={() => guard.confirmWith((proceed) => (grow.current ? grow.current.close(proceed) : proceed()))}
       />
 
-      <GrowPresence ref={grow} fromFab={params.origin === "fab"} onEntered={() => setEntered(true)}>
+      <GrowPresence ref={grow} fromFab={params.origin === "fab"} onEntered={() => setEntered(true)} onDismiss={requestClose} label={ctaLabel}>
         <YStack flex={1} bg="$canvas" pt={insets.top}>
           {/* Barra superior: cerrar y tipo (el activo en amarillo). */}
           <XStack items="center" gap={10} px={20} pt={8}>
@@ -468,169 +650,37 @@ export default function TransactionFormScreen() {
             </View>
           </XStack>
 
-          <ScrollView
-            style={{ flex: 1 }}
-            contentContainerStyle={{ flexGrow: 1, paddingBottom: 8 }}
-            showsVerticalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-          >
-            {/* El monto y la cuenta se centran en el espacio libre que dejan la tira y el teclado. */}
-            <YStack flex={1} justify="center" minH={170} py={12}>
-              {kind === "transfer" ? (
-                <Animated.View key="transfer" entering={riseIn({ distance: 8, reduceMotion })} exiting={FadeOut.duration(120)}>
-                  {loadingAccounts ? (
-                    <YStack gap={8} mx={20} mb={12}>
-                      <AmountSkeleton width={320} height={64} />
-                      <AmountSkeleton width={320} height={64} />
-                    </YStack>
-                  ) : (
-                    <TransferAccounts
-                      origin={origin}
-                      destination={destination}
-                      currency={displayCurrency}
-                      onPickOrigin={() => setSheet("origin")}
-                      onPickDestination={() => setSheet("destination")}
-                      onSwap={() => {
-                        setOriginId(destinationId);
-                        setDestinationId(originId);
-                      }}
-                    />
-                  )}
-                </Animated.View>
-              ) : null}
-
-              <Animated.View layout={layout}>
-                {/* Monto: 62px, no escala con la letra del sistema. */}
-                <View mt={kind === "transfer" ? 16 : 0} px={20}>
-                  <AmountDisplay input={amount} currency={displayCurrency} kind={kind} expectedWidth={screenWidth - 40} />
-                </View>
-
-                {kind !== "transfer" ? (
-                  <Animated.View key="single" entering={riseIn({ distance: 8, reduceMotion })} exiting={FadeOut.duration(120)}>
-                    {/* `pb` deja sitio al `hitSlop` de la píldora: Android recorta el área de toque al borde del contenedor. */}
-                    <YStack items="center" gap={8} mt={8} pb={PILL_SLOP}>
-                      {loadingAccounts ? (
-                        <AmountSkeleton width={180} height={34} />
-                      ) : noAccounts ? (
-                        <FintButton variant="outlined" size="mini" minH={36} px={16} icon={<Plus size={16} />} onPress={() => router.push("/account-form")}>
-                          {t("movementForm.createAccount")}
-                        </FintButton>
-                      ) : (
-                        <AccountPill
-                          label={t(kind === "income" ? "movementForm.to" : "movementForm.from")}
-                          account={account}
-                          currency={movementCurrency}
-                          onPress={() => setSheet("account")}
-                        />
-                      )}
-                      {errors.account ? <ErrorText>{errors.account}</ErrorText> : null}
-                      {noAccounts ? (
-                        <FText variant="caption" tone="inkFaint">
-                          {t("movementForm.noAccounts")}
-                        </FText>
-                      ) : null}
-                    </YStack>
-                  </Animated.View>
-                ) : null}
-
-                {/* Debajo: cómo queda la cuenta, la moneda de la transferencia o el error. */}
-                <View minH={18} mt={kind === "transfer" ? 6 : 0} px={20} items="center">
-                  {errors.amount ? (
-                    <ErrorText>{errors.amount}</ErrorText>
-                  ) : kind === "transfer" ? (
-                    <TransferCurrencyLine
-                      shared={shared}
-                      currency={transferCur}
-                      error={errors.transfer}
-                      hasBoth={Boolean(origin && destination)}
-                      onPick={() => setSheet("currency")}
-                    />
-                  ) : account && value > 0 ? (
-                    <BalanceLine account={account} currency={movementCurrency} amount={value} kind={kind} offset={editOffset} />
-                  ) : null}
-                </View>
-              </Animated.View>
-            </YStack>
-
-            {largeText ? (
-              // Con letra grande, en lugar de la tira y las fichas, las filas de Detalles con el valor en varias líneas.
-              <DetailsList
-                kind={kind}
-                category={kind !== "transfer" ? (categories.find((c) => c.name === category) ?? null) : null}
-                categoryLabel={category ? getCategoryLabel(category, t) : null}
-                dateLabel={dateLabel}
-                showLocation={showLocation}
-                location={location}
-                placeName={savedPlace?.name ?? null}
-                note={note}
-                onCategory={() => setSheet("category")}
-                onDate={() => setSheet("date")}
-                onLocation={() => setSheet("location")}
-                onNote={() => setSheet("note")}
-                categoryError={errors.category}
-              />
-            ) : (
-              <YStack gap={10}>
-                {/* Categoría: «Todas» abre la hoja; las frecuentes van en una cuadrícula de dos filas con su emoji. */}
-                {kind !== "transfer" ? (
-                  <YStack>
-                    <CategoryStrip
-                      categories={chipCategories.map((c) => ({ category: c, label: getCategoryLabel(c.name, t) }))}
-                      value={category}
-                      loading={!entered || categoriesQuery.isLoading}
-                      onSelect={(name) => {
-                        setCategory(name);
-                        clearError("category");
-                      }}
-                      onAll={() => setSheet("category")}
-                      allLabel={t("movementForm.allCategoriesA11y")}
-                      allShortLabel={t("movementForm.allCategoriesShort")}
-                      accessibilityLabel={t("movementForm.category")}
-                    />
-                    {errors.category ? (
-                      <View px={20} mt={6}>
-                        <ErrorText align="left">{errors.category}</ErrorText>
-                      </View>
-                    ) : null}
-                  </YStack>
-                ) : null}
-
-                {/* Fecha, Lugar y Nota en fichas que se envuelven en dos filas; llenas en `surface`, vacías con contorno. */}
-                <XStack px={20} gap={6} flexWrap="wrap">
-                  <DetailChip icon={<CalendarDays size={16} color="$ink" strokeWidth={2} />} label={dateLabel} a11y={`${t("movementForm.date")}: ${dateLabel}`} onPress={() => setSheet("date")} />
-                  {showLocation ? (
-                    <DetailChip
-                      icon={<MapPin size={16} color={location ? "$ink" : "$inkMuted"} strokeWidth={2} />}
-                      label={location ? (savedPlace?.name ?? locationLines(location).primary ?? t("movementForm.location")) : suggestion ? t("movementForm.nearby") : t("movementForm.addLocation")}
-                      a11y={location ? `${t("movementForm.location")}: ${savedPlace?.name ?? locationLines(location).primary ?? ""}` : t("movementForm.addLocation")}
-                      empty={!location}
-                      onPress={() => setSheet("location")}
-                    />
-                  ) : null}
-                  <DetailChip
-                    icon={<FileText size={16} color={note.trim() ? "$ink" : "$inkMuted"} strokeWidth={2} />}
-                    label={note.trim() || t("movementForm.note")}
-                    a11y={note.trim() ? `${t("movementForm.note")}: ${note.trim()}` : t("movementForm.addNote")}
-                    empty={!note.trim()}
-                    onPress={() => setSheet("note")}
-                  />
-                </XStack>
+          {desktop ? (
+            <XStack flex={1} minH={0} pt={8}>
+              <YStack flex={1} pb={20}>
+                {amountBlock}
+                {keypad}
               </YStack>
-            )}
-          </ScrollView>
-
-          {/* Teclado y botón pegados abajo, sin hueco debajo del botón. */}
-          <AmountKeypad onKey={onKey} onClear={() => setAmount("")} />
-          <View px={20} pt={12} pb={Math.max(insets.bottom, 12) + 4}>
-            <FintButton
-              disabled={loadingAccounts && !noAccounts && !isPending}
-              pending={isPending}
-              icon={isPending ? <FintSpinner color="$onBrand" /> : undefined}
-              onPress={submit}
+              <YStack flex={1} borderLeftWidth={1} borderColor="$line">
+                <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingVertical: 12 }} keyboardShouldPersistTaps="handled">
+                  {detailsBlock}
+                </ScrollView>
+                {cta}
+              </YStack>
+            </XStack>
+          ) : (
+            <>
+              <ScrollView
+              style={{ flex: 1 }}
+              contentContainerStyle={{ flexGrow: 1, paddingBottom: 8 }}
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
             >
-              {ctaLabel}
-            </FintButton>
-          </View>
+              {/* El monto y la cuenta se centran en el espacio libre que dejan la tira y el teclado. */}
+              {amountBlock}
+              {detailsBlock}
+            </ScrollView>
+
+            {/* Teclado y botón pegados abajo, sin hueco debajo del botón. */}
+            {keypad}
+            {cta}
+            </>
+          )}
         </YStack>
       </GrowPresence>
 
@@ -752,6 +802,9 @@ function invalidateMovementQueries(queryClient: QueryClient) {
 function currencyName(t: (key: string, options?: Record<string, unknown>) => string, code: string) {
   return t(`movementForm.currencyNames.${code}`, { defaultValue: code });
 }
+
+/** Ancho útil de la columna del monto en la ventana de escritorio (la mitad de 880 menos sus márgenes). */
+const DESKTOP_AMOUNT_WIDTH = 400;
 
 /** Lo que el `hitSlop` de la píldora agrega arriba y abajo: de 34 a 48 de alto para el dedo. */
 const PILL_SLOP = 7;
@@ -911,6 +964,7 @@ function DetailsList({
   onLocation,
   onNote,
   categoryError,
+  hideCategory = false,
 }: {
   kind: MovementKind;
   category: Category | null;
@@ -925,12 +979,14 @@ function DetailsList({
   onLocation: () => void;
   onNote: () => void;
   categoryError?: string;
+  /** En escritorio la categoría va arriba, en su tira. */
+  hideCategory?: boolean;
 }) {
   const { t } = useTranslation();
   const lines = location ? locationLines(location) : null;
   const text = note.trim();
   const rows: ReactNode[] = [];
-  if (kind !== "transfer") {
+  if (kind !== "transfer" && !hideCategory) {
     rows.push(
       <DetailRow
         key="category"

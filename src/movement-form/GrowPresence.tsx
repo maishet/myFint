@@ -17,6 +17,8 @@ import Animated, {
 import { useTheme } from "tamagui";
 import { motion } from "../theme/tokens";
 import { getFabOrigin } from "../ui/fabOrigin";
+import { DesktopFormFrame } from "../desktop/DesktopFormFrame";
+import { useDesktop } from "../ui/useDesktop";
 import { useScreenFrame } from "../ui/useScreenFrame";
 
 /** Espera antes de crecer, medida en cuadros de la interfaz: deja pasar el primer layout de la pantalla. */
@@ -53,11 +55,16 @@ export const GrowPresence = forwardRef<
     fromFab: boolean;
     /** Cuando la pantalla terminó de entrar: lo que no hace falta para el primer cuadro se monta recién ahí. */
     onEntered?: () => void;
+    /** Web de escritorio: tocar fuera de la ventana o Escape. */
+    onDismiss?: () => void;
+    /** Nombre de la ventana para el lector de pantalla (web de escritorio). */
+    label?: string;
     children: ReactNode;
   }
->(function GrowPresence({ fromFab, onEntered, children }, ref) {
+>(function GrowPresence({ fromFab, onEntered, onDismiss, label, children }, ref) {
   const theme = useTheme();
   const reduceMotion = useReducedMotion();
+  const { desktop } = useDesktop();
   const { width: W, height: H } = useScreenFrame();
   // Se lee una vez: la barra ya midió el botón antes de que se abriera el formulario.
   const [origin] = useState(() => (fromFab ? getFabOrigin() : null));
@@ -196,6 +203,15 @@ export const GrowPresence = forwardRef<
       transform: [{ translateX: r - origin.x }, { translateY: r - origin.y }],
     };
   });
+
+  const fadeStyle = useAnimatedStyle(() => ({ opacity: p.value }));
+  if (desktop) {
+    return (
+      <Animated.View style={[{ flex: 1 }, fadeStyle]}>
+        <DesktopFormFrame onDismiss={onDismiss} label={label}>{children}</DesktopFormFrame>
+      </Animated.View>
+    );
+  }
 
   return (
     <Animated.View entering={entering.outer} style={[{ position: "absolute", overflow: "hidden" }, outerStyle]}>

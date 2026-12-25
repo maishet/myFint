@@ -1,6 +1,7 @@
 import { Delete } from "@tamagui/lucide-icons-2";
+import { useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, Pressable } from "react-native";
+import { Platform, Pressable, View } from "react-native";
 import Animated, { interpolateColor, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { XStack, YStack, useTheme } from "tamagui";
 import { numberSeparators } from "../finance/formatAmount";
@@ -8,6 +9,7 @@ import type { AmountKey } from "../forms/amountInput";
 import { COMPACT_FONT_SCALE, compactBlockMaxWidth, motion } from "../theme/tokens";
 import { fontFace, textStyles } from "../theme/typography";
 import { haptics } from "./haptics";
+import { useKeypadShortcuts } from "./useKeypadShortcuts";
 
 const ROWS: AmountKey[][] = [
   ["1", "2", "3"],
@@ -35,8 +37,10 @@ export interface AmountKeypadProps {
  * del sistema nunca aparece en el monto.
  */
 export function AmountKeypad({ onKey, onClear }: AmountKeypadProps) {
+  const root = useRef<View>(null);
+  useKeypadShortcuts(root, onKey);
   return (
-    <YStack px={20} pt={12} items="center">
+    <YStack ref={root as never} px={20} pt={12} items="center">
       <YStack gap={6} width="100%" maxW={compactBlockMaxWidth}>
         {ROWS.map((row) => (
           <XStack key={row.join("")} gap={6}>
