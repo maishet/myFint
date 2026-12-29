@@ -12,3 +12,12 @@ export const turnedOffKey = 'fint-push-turned-off'
 export function isPushAllowed(): boolean {
   return supportsWebPush() && Notification.permission === 'granted' && !localStorage.getItem(turnedOffKey)
 }
+
+/**
+ * El texto para cuando el navegador no logra registrarse en su servicio de avisos (`AbortError`), o `null` si el error
+ * es otro. En Brave es lo normal: trae apagados los servicios de Google que usa para recibirlos.
+ */
+export function pushServiceErrorKey(error: unknown): 'settingsScreen.notifSheet.bravePushOff' | 'settings.notificationsError' | null {
+  if (!(error instanceof Error) || error.name !== 'AbortError') return null
+  return typeof navigator !== 'undefined' && 'brave' in navigator ? 'settingsScreen.notifSheet.bravePushOff' : 'settings.notificationsError'
+}

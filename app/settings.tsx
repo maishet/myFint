@@ -43,6 +43,7 @@ import {
   unregisterPushInstallation,
   type PushPermissionState,
 } from "../src/notifications/pushNotifications";
+import { pushServiceErrorKey } from "../src/notifications/webPushSupport";
 import { useSensitiveAmounts } from "../src/privacy/SensitiveAmountsProvider";
 import { LanguageFlag } from "../src/settings/LanguageFlag";
 import { activeGmailCount } from "../src/settings/logic";
@@ -150,7 +151,9 @@ export default function SettingsScreen() {
       if (next === "granted") setSheet(null);
       else notify.error(t("settings.notifications"), { message: t("settings.notificationsError") });
     } catch (error) {
-      notify.error(t("settings.notifications"), { message: error instanceof Error ? error.message : t("settings.notificationsError") });
+      const errorKey = pushServiceErrorKey(error);
+      const message = errorKey ? t(errorKey) : error instanceof Error ? error.message : t("settings.notificationsError");
+      notify.error(t("settings.notifications"), { message });
     } finally {
       setPushSyncing(false);
     }
