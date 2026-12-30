@@ -16,6 +16,7 @@ import { useCategoryIcons } from "../src/finance/useCategoryIcons";
 import { transactionDay } from "../src/home/spending";
 import { getAppLocale } from "../src/i18n";
 import type { CapturedLocation } from "../src/location/captureLocation";
+import { ConfirmSheet } from "../src/movements/ConfirmSheet";
 import { AccountSheet } from "../src/movement-form/AccountSheet";
 import { CategorySheet } from "../src/movement-form/CategorySheet";
 import { DateSheet } from "../src/movement-form/DateSheet";
@@ -25,7 +26,7 @@ import { frequentCategories, last30DaysRange, recentNotes, splitAddress } from "
 import { radius, space } from "../src/theme/tokens";
 import { fontFace } from "../src/theme/typography";
 import { useScreenStatusBar } from "../src/theme/useScreenStatusBar";
-import { Amount, FintButton, FintConfirmDialog, FintSheet, FText, IconButton, Monogram, PressableScale } from "../src/ui";
+import { Amount, FText, IconButton, Monogram, PressableScale } from "../src/ui";
 import { useNotify } from "../src/ui/notify";
 
 type DetailParams = {
@@ -48,7 +49,7 @@ type DetailParams = {
   formattedAddress?: string;
 };
 
-type Sheet = "account" | "category" | "date" | "note" | "location" | "delete" | null;
+type Sheet = "account" | "category" | "date" | "note" | "location" | "delete" | "reverse" | null;
 /** Una hoja se desmonta cuando terminó de cerrarse (como en el formulario). */
 const SHEET_UNMOUNT_MS = 600;
 
@@ -131,7 +132,6 @@ export default function TransactionDetailScreen() {
   // El servidor no deja editar ni eliminar un pago aplicado a un vencimiento, solo revertirlo. Los avisos abren el
   // detalle sin ese dato: ahí se busca entre los movimientos recientes.
   const paymentId = params.paymentId || recentQuery.data?.find((tx) => tx.id === id)?.paymentOccurrencePaymentId || null;
-  const [confirmReverse, setConfirmReverse] = useState(false);
 
   const invalidate = () =>
     Promise.all(["transactions", "dashboard", "accounts", "reports"].map((key) => queryClient.invalidateQueries({ queryKey: [key] })));
@@ -192,7 +192,7 @@ export default function TransactionDetailScreen() {
   const reverseMutation = useMutation({
     mutationFn: (payment: string) => financeApi.reversePaymentOccurrencePayment(payment, { reason: "Reverted from movement detail" }),
     onSuccess: async () => {
-      setConfirmReverse(false);
+      setSheet(null);
       await Promise.all([invalidate(), ...["payment-occurrences", "summary", "pending-movements"].map((key) => queryClient.invalidateQueries({ queryKey: [key] }))]);
       toast.success(t("movementUx.revertedToast"), { message: t("movementUx.revertedMessage") });
       router.back();
@@ -234,9 +234,9 @@ export default function TransactionDetailScreen() {
     });
   // Sin id ni fecha: crea uno nuevo prellenado, con fecha de hoy.
   const goDuplicate = () => router.push({ pathname: "/transaction-form", params: { type, amount: String(amount), currency, category, account, note } });
+  const sign = type === "expense" ? "−" : "+";
   const share = () => {
-    const signed = `${type === "expense" ? "−" : "+"}${formatMoney(amount, currency)}`;
-    void Share.share({ message: [title, signed, `${longDay}${time ? `, ${time}` : ""}`, sourceTitle, note].filter(Boolean).join(" · ") });
+    void Share.share({ message: [title, `${sign}${formatMoney(amount, currency)}`, `${longDay}${time ? `, ${time}` : ""}`, sourceTitle, note].filter(Boolean).join(" · ") });
   };
 
   return (
@@ -352,24 +352,11 @@ export default function TransactionDetailScreen() {
         {paymentId ? null : <Action label={t("movementDetail.edit")} icon={<Pencil size={20} color="$onBrand" strokeWidth={2} />} tone="brand" onPress={goEdit} />}
         <Action label={t("movementDetail.duplicate")} icon={<Copy size={20} color="$ink" strokeWidth={2} />} onPress={goDuplicate} />
         {paymentId ? (
-          <Action label={t("movementUx.reversePayment")} icon={<Undo2 size={20} color="$dangerHard" strokeWidth={2} />} tone="danger" onPress={() => setConfirmReverse(true)} />
+          <Action label={t("movementUx.reversePayment")} icon={<Undo2 size={20} color="$dangerHard" strokeWidth={2} />} tone="danger" onPress={() => setSheet("reverse")} />
         ) : (
           <Action label={t("movementDetail.delete")} icon={<Trash2 size={20} color="$dangerHard" strokeWidth={2} />} tone="danger" onPress={() => setSheet("delete")} />
         )}
       </XStack>
-
-      <FintConfirmDialog
-        open={confirmReverse}
-        isPending={reverseMutation.isPending}
-        title={t("movementUx.reversePayment")}
-        description={t("movementUx.reversePaymentDescription")}
-        cancelLabel={t("actions.cancel")}
-        confirmLabel={t("movementUx.reversePayment")}
-        pendingLabel={t("movementUx.reversing")}
-        destructive
-        onCancel={() => setConfirmReverse(false)}
-        onConfirm={() => paymentId && reverseMutation.mutate(paymentId)}
-      />
 
       {mountedSheet === "account" ? (
         <AccountSheet
@@ -421,31 +408,38 @@ export default function TransactionDetailScreen() {
         <LocationSheet open={sheet === "location"} onClose={() => setSheet(null)} value={location} suggestion={null} onSave={(next) => save({ location: next })} />
       ) : null}
       {mountedSheet === "delete" ? (
-        <FintSheet open={sheet === "delete"} onClose={() => setSheet(null)}>
-          <YStack items="center" px={space[5]} pt={space[4]}>
-            <View width={60} height={60} rounded={20} bg="$dangerWash" items="center" justify="center">
-              <Trash2 size={24} color="$dangerHard" strokeWidth={2} />
-            </View>
-            <FText variant="title" style={{ fontSize: 22, lineHeight: 28, marginTop: 14, textAlign: "center" }}>
-              {t("movementDetail.deleteTitle")}
-            </FText>
-            <FText variant="body" tone="inkMuted" style={{ fontSize: 14, lineHeight: 21, marginTop: 6, textAlign: "center" }}>
-              {`${title}, `}
-              <FText variant="body" style={{ fontSize: 14, fontFamily: fontFace.mono[500] }}>
-                {`${type === "expense" ? "−" : "+"}${formatMoney(amount, currency)}`}
-              </FText>
-              {`, ${t("movementDetail.deleteAfter", { account })}`}
-            </FText>
-            <YStack self="stretch" gap={10} mt={22}>
-              <FintButton variant="danger" haptic="warning" pending={deleteMutation.isPending} onPress={() => deleteMutation.mutate()}>
-                {deleteMutation.isPending ? t("movementUx.deleting") : t("movementDetail.deleteConfirm")}
-              </FintButton>
-              <FintButton variant="soft" onPress={() => setSheet(null)}>
-                {t("actions.cancel")}
-              </FintButton>
-            </YStack>
-          </YStack>
-        </FintSheet>
+        <ConfirmSheet
+          open={sheet === "delete"}
+          onClose={() => setSheet(null)}
+          icon={<Trash2 size={24} color="$dangerHard" strokeWidth={2} />}
+          title={t("movementDetail.deleteTitle")}
+          name={title}
+          amount={amount}
+          currency={currency}
+          sign={sign}
+          alwaysShowAmount
+          consequence={t("movementDetail.deleteAfter", { account })}
+          confirmLabel={deleteMutation.isPending ? t("movementUx.deleting") : t("movementDetail.deleteConfirm")}
+          pending={deleteMutation.isPending}
+          onConfirm={() => deleteMutation.mutate()}
+        />
+      ) : null}
+      {mountedSheet === "reverse" ? (
+        <ConfirmSheet
+          open={sheet === "reverse"}
+          onClose={() => setSheet(null)}
+          icon={<Undo2 size={24} color="$dangerHard" strokeWidth={2} />}
+          title={t("movementDetail.reverseTitle")}
+          name={title}
+          amount={amount}
+          currency={currency}
+          sign={sign}
+          alwaysShowAmount
+          consequence={t("movementDetail.reverseAfter", { account })}
+          confirmLabel={reverseMutation.isPending ? t("movementUx.reversing") : t("movementUx.reversePayment")}
+          pending={reverseMutation.isPending}
+          onConfirm={() => paymentId && reverseMutation.mutate(paymentId)}
+        />
       ) : null}
     </YStack>
   );

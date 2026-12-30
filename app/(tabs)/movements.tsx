@@ -1,6 +1,6 @@
 import { FlashList, type FlashListRef } from "@shopify/flash-list";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, ChevronDown, Mail, ScanLine, Search, Trash2, X } from "@tamagui/lucide-icons-2";
+import { Check, ChevronDown, Mail, ScanLine, Search, Trash2, Undo2, X } from "@tamagui/lucide-icons-2";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -20,6 +20,7 @@ import { getCategoryLabel } from "../../src/finance/categoryLabels";
 import { useCategoryIcons } from "../../src/finance/useCategoryIcons";
 import { transactionDay } from "../../src/home/spending";
 import { getAppLocale } from "../../src/i18n";
+import { ConfirmSheet } from "../../src/movements/ConfirmSheet";
 import { DayHeader } from "../../src/movements/DayHeader";
 import { isComingSoon } from "../../src/config/comingSoon";
 import { MovementRow } from "../../src/movements/MovementRow";
@@ -34,13 +35,14 @@ import {
   stickyIndices,
   type ListEntry,
   type MovementFilter,
+  type MovementItem,
 } from "../../src/movements/logic";
 import { COMPACT_FONT_SCALE, radius, space, ticket } from "../../src/theme/tokens";
 import { fintPalette } from "../../src/theme/palette";
 import { SkeletonBlock, SkeletonGroup } from "../../src/components/Skeleton";
 import { fontFace, textStyles } from "../../src/theme/typography";
 import { useScreenStatusBar } from "../../src/theme/useScreenStatusBar";
-import { Amount, Chip, FintButton, FintConfirmDialog, FintLottie, FintSheet, FintSpinner, FText, IconButton, ListRow, PressableScale, SoonBadge, useComingSoon } from "../../src/ui";
+import { Amount, Chip, FintButton, FintLottie, FintSheet, FintSpinner, FText, IconButton, ListRow, PressableScale, SoonBadge, useComingSoon } from "../../src/ui";
 import { AmountSkeleton } from "../../src/ui/AmountSkeleton";
 import { useNotify } from "../../src/ui/notify";
 import { detailParams } from "../../src/movements/detailParams";
@@ -49,6 +51,10 @@ import { useDesktop } from "../../src/ui/useDesktop";
 
 const PAGE_SIZE = 30;
 const FILTERS: MovementFilter[] = ["all", "expense", "income", "transfer"];
+
+type TransferItem = Extract<MovementItem, { kind: "transfer" }>;
+/** Lo que se pide confirmar al deslizar una fila. */
+type Confirm = { kind: "delete" | "payment"; movement: Transaction } | { kind: "transfer"; transfer: TransferItem };
 
 function isoDate(date: Date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
@@ -95,9 +101,13 @@ export default function MovementsScreen() {
   const [filter, setFilter] = useState<MovementFilter>("all");
   const [sheet, setSheet] = useState<"month" | "currency" | null>(null);
   const [pulling, setPulling] = useState(false);
-  const [deleteTarget, setDeleteTarget] = useState<Transaction | null>(null);
-  const [reverseTarget, setReverseTarget] = useState<Transaction | null>(null);
-  const [reverseTransferTarget, setReverseTransferTarget] = useState<string | null>(null);
+  // Se guarda aparte si la hoja está abierta: al cerrarse conserva su texto mientras baja.
+  const [confirm, setConfirm] = useState<Confirm | null>(null);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const askConfirm = (next: Confirm) => {
+    setConfirm(next);
+    setConfirmOpen(true);
+  };
   // Lo recién eliminado o revertido sale de la lista al confirmarse, con su animación, sin esperar a la recarga.
   const [removed, setRemoved] = useState<ReadonlySet<string>>(() => new Set());
   const listRef = useRef<FlashListRef<ListEntry>>(null);
@@ -201,7 +211,7 @@ export default function MovementsScreen() {
   const deleteMutation = useMutation({
     mutationFn: (id: string) => financeApi.deleteTransaction(id),
     onSuccess: async (_, id) => {
-      setDeleteTarget(null);
+      setConfirmOpen(false);
       removeFromList(id);
       await invalidate(["transactions", "dashboard", "accounts", "reports"]);
       toast.success(t("movementUx.deletedToast"), { message: t("movementUx.deletedMessage") });
@@ -210,10 +220,10 @@ export default function MovementsScreen() {
   });
 
   const reversePaymentMutation = useMutation({
-    mutationFn: (paymentId: string) => financeApi.reversePaymentOccurrencePayment(paymentId, { reason: "Reverted from mobile history" }),
-    onSuccess: async () => {
-      if (reverseTarget) removeFromList(reverseTarget.id);
-      setReverseTarget(null);
+    mutationFn: ({ paymentId }: { paymentId: string; movementId: string }) => financeApi.reversePaymentOccurrencePayment(paymentId, { reason: "Reverted from mobile history" }),
+    onSuccess: async (_, { movementId }) => {
+      setConfirmOpen(false);
+      removeFromList(movementId);
       await invalidate(["transactions", "payment-occurrences", "summary", "dashboard", "accounts", "reports", "pending-movements"]);
       toast.show(t("movementUx.revertedToast"), { message: t("movementUx.revertedMessage"), preset: "success" });
     },
@@ -223,7 +233,7 @@ export default function MovementsScreen() {
   const reverseTransferMutation = useMutation({
     mutationFn: (transferGroupId: string) => financeApi.reverseTransfer(transferGroupId),
     onSuccess: async (_, transferGroupId) => {
-      setReverseTransferTarget(null);
+      setConfirmOpen(false);
       removeFromList(transferGroupId);
       await invalidate(["transactions", "summary", "dashboard", "accounts", "reports"]);
       toast.show(t("movementUx.revertedToast"), { message: t("movementUx.revertedMessage"), preset: "success" });
@@ -380,7 +390,7 @@ export default function MovementsScreen() {
     if (item.kind === "transfer") {
       return (
         <View px={space[5]}>
-          <MovementRow item={item} first={entry.first} last={entry.last} emoji={null} destroyKind="revert" onDestroy={() => setReverseTransferTarget(item.transferGroupId)} />
+          <MovementRow item={item} first={entry.first} last={entry.last} emoji={null} destroyKind="revert" onDestroy={() => askConfirm({ kind: "transfer", transfer: item })} />
         </View>
       );
     }
@@ -398,7 +408,7 @@ export default function MovementsScreen() {
           onOpen={isPayment || stranded ? undefined : () => router.push({ pathname: "/transaction-detail", params: detailParams(m) })}
           onEdit={isPayment || stranded ? undefined : () => router.push({ pathname: "/transaction-form", params: detailParams(m) })}
           destroyKind={canReverse ? "revert" : "delete"}
-          onDestroy={canReverse ? () => setReverseTarget(m) : isPayment || stranded ? undefined : () => setDeleteTarget(m)}
+          onDestroy={canReverse ? () => askConfirm({ kind: "payment", movement: m }) : isPayment || stranded ? undefined : () => askConfirm({ kind: "delete", movement: m })}
         />
       </View>
     );
@@ -518,43 +528,52 @@ export default function MovementsScreen() {
         ))}
       </FintSheet>
 
-      <FintConfirmDialog
-        open={Boolean(reverseTransferTarget)}
-        isPending={reverseTransferMutation.isPending}
-        title={t("movementUx.reverseTransfer")}
-        description={t("movementUx.reverseTransferDescription")}
-        cancelLabel={t("actions.cancel")}
-        confirmLabel={t("movementUx.reverseTransfer")}
-        pendingLabel={t("movementUx.reversing")}
-        destructive
-        onCancel={() => setReverseTransferTarget(null)}
-        onConfirm={() => reverseTransferTarget && reverseTransferMutation.mutate(reverseTransferTarget)}
-      />
-      <FintConfirmDialog
-        open={Boolean(deleteTarget)}
-        isPending={deleteMutation.isPending}
-        title={t("movementUx.deleteTitle")}
-        description={t("movementUx.deleteDescription", { name: deleteTarget ? getCategoryLabel(deleteTarget.category, t) : "" })}
-        cancelLabel={t("actions.cancel")}
-        confirmLabel={t("movementUx.deleteConfirm")}
-        pendingLabel={t("movementUx.deleting")}
-        destructive
-        icon={<Trash2 size={17} color="$onDanger" />}
-        onCancel={() => setDeleteTarget(null)}
-        onConfirm={() => deleteTarget && deleteMutation.mutate(deleteTarget.id)}
-      />
-      <FintConfirmDialog
-        open={Boolean(reverseTarget)}
-        isPending={reversePaymentMutation.isPending}
-        title={t("movementUx.reversePayment")}
-        description={t("movementUx.reversePaymentDescription")}
-        cancelLabel={t("actions.cancel")}
-        confirmLabel={t("movementUx.reversePayment")}
-        pendingLabel={t("movementUx.reversing")}
-        destructive
-        onCancel={() => setReverseTarget(null)}
-        onConfirm={() => reverseTarget?.paymentOccurrencePaymentId && reversePaymentMutation.mutate(reverseTarget.paymentOccurrencePaymentId)}
-      />
+      {confirm?.kind === "transfer" ? (
+        <ConfirmSheet
+          key="transfer"
+          open={confirmOpen}
+          onClose={() => setConfirmOpen(false)}
+          icon={<Undo2 size={24} color="$dangerHard" strokeWidth={2} />}
+          title={t("movementDetail.reverseTransferTitle")}
+          name={t("movementsTab.transferTitle", { origin: confirm.transfer.origin.account, destination: confirm.transfer.destination.account })}
+          amount={confirm.transfer.amount}
+          currency={confirm.transfer.currency}
+          consequence={t("movementDetail.reverseTransferAfter")}
+          confirmLabel={reverseTransferMutation.isPending ? t("movementUx.reversing") : t("movementUx.reverseTransfer")}
+          pending={reverseTransferMutation.isPending}
+          onConfirm={() => reverseTransferMutation.mutate(confirm.transfer.transferGroupId)}
+        />
+      ) : confirm ? (
+        <ConfirmSheet
+          key="movement"
+          open={confirmOpen}
+          onClose={() => setConfirmOpen(false)}
+          name={getCategoryLabel(confirm.movement.category, t)}
+          amount={confirm.movement.amount}
+          currency={confirm.movement.currency}
+          sign={confirm.movement.type === "income" ? "+" : "−"}
+          {...(confirm.kind === "payment"
+            ? {
+                icon: <Undo2 size={24} color="$dangerHard" strokeWidth={2} />,
+                title: t("movementDetail.reverseTitle"),
+                consequence: t("movementDetail.reverseAfter", { account: confirm.movement.account }),
+                confirmLabel: reversePaymentMutation.isPending ? t("movementUx.reversing") : t("movementUx.reversePayment"),
+                pending: reversePaymentMutation.isPending,
+                onConfirm: () => {
+                  const { id: movementId, paymentOccurrencePaymentId: paymentId } = confirm.movement;
+                  if (paymentId) reversePaymentMutation.mutate({ paymentId, movementId });
+                },
+              }
+            : {
+                icon: <Trash2 size={24} color="$dangerHard" strokeWidth={2} />,
+                title: t("movementDetail.deleteTitle"),
+                consequence: t("movementDetail.deleteAfter", { account: confirm.movement.account }),
+                confirmLabel: deleteMutation.isPending ? t("movementUx.deleting") : t("movementDetail.deleteConfirm"),
+                pending: deleteMutation.isPending,
+                onConfirm: () => deleteMutation.mutate(confirm.movement.id),
+              })}
+        />
+      ) : null}
     </YStack>
   );
 }
