@@ -17,6 +17,7 @@ export function detailParams(tx: Transaction) {
     ...(tx.userNote != null ? { userNote: tx.userNote } : {}),
     ...(tx.sourceTitle ? { sourceTitle: tx.sourceTitle } : {}),
     ...(tx.occurredAt ? { occurredAt: tx.occurredAt } : {}),
+    ...(tx.paymentOccurrencePaymentId ? { paymentId: tx.paymentOccurrencePaymentId } : {}),
     ...(tx.latitude != null && tx.longitude != null
       ? { latitude: String(tx.latitude), longitude: String(tx.longitude), formattedAddress: tx.formattedAddress ?? "" }
       : {}),

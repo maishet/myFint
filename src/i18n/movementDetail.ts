@@ -25,6 +25,10 @@ export const movementDetailTranslations = {
       deleteTitle: "¿Eliminar este movimiento?",
       deleteAfter: "se eliminará y el saldo de {{account}} se recalculará. No se puede deshacer.",
       deleteConfirm: "Eliminar movimiento",
+      reverseTitle: "¿Revertir este pago?",
+      reverseAfter: "se anulará, el saldo de {{account}} se restaurará y el pago volverá a quedar pendiente.",
+      reverseTransferTitle: "¿Revertir esta transferencia?",
+      reverseTransferAfter: "se anulará y se restaurará el saldo de ambas cuentas.",
     },
   },
   en: {
@@ -49,6 +53,10 @@ export const movementDetailTranslations = {
       deleteTitle: "Delete this transaction?",
       deleteAfter: "will be deleted and the {{account}} balance will be recalculated. This can't be undone.",
       deleteConfirm: "Delete transaction",
+      reverseTitle: "Reverse this payment?",
+      reverseAfter: "will be voided, the {{account}} balance will be restored and the payment will be due again.",
+      reverseTransferTitle: "Reverse this transfer?",
+      reverseTransferAfter: "will be voided and both account balances will be restored.",
     },
   },
   pt: {
@@ -73,6 +81,10 @@ export const movementDetailTranslations = {
       deleteTitle: "Excluir este movimento?",
       deleteAfter: "será excluído e o saldo de {{account}} será recalculado. Não é possível desfazer.",
       deleteConfirm: "Excluir movimento",
+      reverseTitle: "Reverter este pagamento?",
+      reverseAfter: "será anulado, o saldo de {{account}} será restaurado e o pagamento voltará a ficar pendente.",
+      reverseTransferTitle: "Reverter esta transferência?",
+      reverseTransferAfter: "será anulada e o saldo das duas contas será restaurado.",
     },
   },
 } as const;

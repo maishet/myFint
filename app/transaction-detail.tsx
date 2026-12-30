@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, ChevronLeft, ChevronRight, Copy, Mail, Pencil, Receipt, Share as ShareIcon, Trash2 } from "@tamagui/lucide-icons-2";
+import { Check, ChevronLeft, ChevronRight, Copy, Mail, Pencil, Receipt, Share as ShareIcon, Trash2, Undo2 } from "@tamagui/lucide-icons-2";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -16,6 +16,7 @@ import { useCategoryIcons } from "../src/finance/useCategoryIcons";
 import { transactionDay } from "../src/home/spending";
 import { getAppLocale } from "../src/i18n";
 import type { CapturedLocation } from "../src/location/captureLocation";
+import { ConfirmSheet } from "../src/movements/ConfirmSheet";
 import { AccountSheet } from "../src/movement-form/AccountSheet";
 import { CategorySheet } from "../src/movement-form/CategorySheet";
 import { DateSheet } from "../src/movement-form/DateSheet";
@@ -25,7 +26,7 @@ import { frequentCategories, last30DaysRange, recentNotes, splitAddress } from "
 import { radius, space } from "../src/theme/tokens";
 import { fontFace } from "../src/theme/typography";
 import { useScreenStatusBar } from "../src/theme/useScreenStatusBar";
-import { Amount, FintButton, FintSheet, FText, IconButton, Monogram, PressableScale } from "../src/ui";
+import { Amount, FText, IconButton, Monogram, PressableScale } from "../src/ui";
 import { useNotify } from "../src/ui/notify";
 
 type DetailParams = {
@@ -40,13 +41,15 @@ type DetailParams = {
   userNote?: string;
   sourceTitle?: string;
   occurredAt?: string;
+  /** Si es el pago de un vencimiento: no se edita ni se elimina, se revierte. */
+  paymentId?: string;
   date?: string;
   latitude?: string;
   longitude?: string;
   formattedAddress?: string;
 };
 
-type Sheet = "account" | "category" | "date" | "note" | "location" | "delete" | null;
+type Sheet = "account" | "category" | "date" | "note" | "location" | "delete" | "reverse" | null;
 /** Una hoja se desmonta cuando terminó de cerrarse (como en el formulario). */
 const SHEET_UNMOUNT_MS = 600;
 
@@ -126,6 +129,9 @@ export default function TransactionDetailScreen() {
   const frequent = useMemo(() => frequentCategories(recentQuery.data ?? [], type, categories), [categories, recentQuery.data, type]);
   const notes = useMemo(() => recentNotes((recentQuery.data ?? []).filter((tx) => tx.type === type)), [recentQuery.data, type]);
   const selectedAccount = accounts.find((a) => a.name === account);
+  // El servidor no deja editar ni eliminar un pago aplicado a un vencimiento, solo revertirlo. Los avisos abren el
+  // detalle sin ese dato: ahí se busca entre los movimientos recientes.
+  const paymentId = params.paymentId || recentQuery.data?.find((tx) => tx.id === id)?.paymentOccurrencePaymentId || null;
 
   const invalidate = () =>
     Promise.all(["transactions", "dashboard", "accounts", "reports"].map((key) => queryClient.invalidateQueries({ queryKey: [key] })));
@@ -183,6 +189,17 @@ export default function TransactionDetailScreen() {
     onError: () => toast.error(t("movementUx.deleteError")),
   });
 
+  const reverseMutation = useMutation({
+    mutationFn: (payment: string) => financeApi.reversePaymentOccurrencePayment(payment, { reason: "Reverted from movement detail" }),
+    onSuccess: async () => {
+      setSheet(null);
+      await Promise.all([invalidate(), ...["payment-occurrences", "summary", "pending-movements"].map((key) => queryClient.invalidateQueries({ queryKey: [key] }))]);
+      toast.success(t("movementUx.revertedToast"), { message: t("movementUx.revertedMessage") });
+      router.back();
+    },
+    onError: () => toast.error(t("movementUx.reverseError")),
+  });
+
   const title = getCategoryLabel(category, t);
   const emoji = iconFor(category, type);
 
@@ -217,9 +234,9 @@ export default function TransactionDetailScreen() {
     });
   // Sin id ni fecha: crea uno nuevo prellenado, con fecha de hoy.
   const goDuplicate = () => router.push({ pathname: "/transaction-form", params: { type, amount: String(amount), currency, category, account, note } });
+  const sign = type === "expense" ? "−" : "+";
   const share = () => {
-    const signed = `${type === "expense" ? "−" : "+"}${formatMoney(amount, currency)}`;
-    void Share.share({ message: [title, signed, `${longDay}${time ? `, ${time}` : ""}`, sourceTitle, note].filter(Boolean).join(" · ") });
+    void Share.share({ message: [title, `${sign}${formatMoney(amount, currency)}`, `${longDay}${time ? `, ${time}` : ""}`, sourceTitle, note].filter(Boolean).join(" · ") });
   };
 
   return (
@@ -268,16 +285,18 @@ export default function TransactionDetailScreen() {
           <YStack px={space[5]} pt={6} pb={8}>
             {/* Lo que trajo el correo o el comprobante: no se edita (la nota va abajo, aparte). */}
             {sourceTitle ? <SourceRow label={t("movementDetail.detected")} value={sourceTitle} /> : null}
-            <DataRow divider={Boolean(sourceTitle)} label={t("movementDetail.account")} value={account || "—"} onPress={() => setSheet("account")} />
+            <DataRow divider={Boolean(sourceTitle)} label={t("movementDetail.account")} value={account || "—"} onPress={paymentId ? undefined : () => setSheet("account")} />
             <DataRow
               divider
               label={t("movementDetail.category")}
               value={title || "—"}
               leading={<Monogram name={title} emoji={emoji} size={32} />}
-              onPress={() => setSheet("category")}
+              onPress={paymentId ? undefined : () => setSheet("category")}
             />
-            <DataRow divider label={t("movementDetail.date")} value={`${longDay}${time ? `, ${time}` : ""}`} onPress={() => setSheet("date")} />
-            <DataRow divider label={t("movementDetail.note")} value={note || t("movementDetail.addNote")} muted={!note} multiline onPress={() => setSheet("note")} />
+            <DataRow divider label={t("movementDetail.date")} value={`${longDay}${time ? `, ${time}` : ""}`} onPress={paymentId ? undefined : () => setSheet("date")} />
+            {paymentId && !note ? null : (
+              <DataRow divider label={t("movementDetail.note")} value={note || t("movementDetail.addNote")} muted={!note} multiline onPress={paymentId ? undefined : () => setSheet("note")} />
+            )}
 
             {/* Lugar: el nombre, la dirección y el mapa, con "Editar"; sin ubicación, una fila para agregarla. */}
             {location ? (
@@ -286,7 +305,7 @@ export default function TransactionDetailScreen() {
                   <FText tone="inkFaint" style={DATA_LABEL}>
                     {t("movementForm.location")}
                   </FText>
-                  {hasMaps ? (
+                  {hasMaps && !paymentId ? (
                     <PressableScale onPress={() => setSheet("location")} haptic="tap" hitSlop={12} accessibilityRole="button" accessibilityLabel={`${t("movementDetail.editLocation")} ${t("movementForm.location")}`}>
                       <FText maxFontSizeMultiplier={1.3} style={{ fontFamily: fontFace.display[700], fontSize: 13, lineHeight: 18 }}>
                         {t("movementDetail.editLocation")}
@@ -306,7 +325,7 @@ export default function TransactionDetailScreen() {
                   </View>
                 ) : null}
               </YStack>
-            ) : hasMaps ? (
+            ) : hasMaps && !paymentId ? (
               <DataRow divider label={t("movementForm.location")} value={t("movementDetail.addLocation")} muted onPress={() => setSheet("location")} />
             ) : null}
           </YStack>
@@ -330,9 +349,13 @@ export default function TransactionDetailScreen() {
 
       {/* Abajo, tres botones iguales: Editar en amarillo, Duplicar y Eliminar (texto rojo) sobre `surface`. */}
       <XStack gap={8} px={space[5]} pt={12} pb={Math.max(insets.bottom, 12) + 8} bg="$canvas">
-        <Action label={t("movementDetail.edit")} icon={<Pencil size={20} color="$onBrand" strokeWidth={2} />} tone="brand" onPress={goEdit} />
+        {paymentId ? null : <Action label={t("movementDetail.edit")} icon={<Pencil size={20} color="$onBrand" strokeWidth={2} />} tone="brand" onPress={goEdit} />}
         <Action label={t("movementDetail.duplicate")} icon={<Copy size={20} color="$ink" strokeWidth={2} />} onPress={goDuplicate} />
-        <Action label={t("movementDetail.delete")} icon={<Trash2 size={20} color="$dangerHard" strokeWidth={2} />} tone="danger" onPress={() => setSheet("delete")} />
+        {paymentId ? (
+          <Action label={t("movementUx.reversePayment")} icon={<Undo2 size={20} color="$dangerHard" strokeWidth={2} />} tone="danger" onPress={() => setSheet("reverse")} />
+        ) : (
+          <Action label={t("movementDetail.delete")} icon={<Trash2 size={20} color="$dangerHard" strokeWidth={2} />} tone="danger" onPress={() => setSheet("delete")} />
+        )}
       </XStack>
 
       {mountedSheet === "account" ? (
@@ -385,31 +408,38 @@ export default function TransactionDetailScreen() {
         <LocationSheet open={sheet === "location"} onClose={() => setSheet(null)} value={location} suggestion={null} onSave={(next) => save({ location: next })} />
       ) : null}
       {mountedSheet === "delete" ? (
-        <FintSheet open={sheet === "delete"} onClose={() => setSheet(null)}>
-          <YStack items="center" px={space[5]} pt={space[4]}>
-            <View width={60} height={60} rounded={20} bg="$dangerWash" items="center" justify="center">
-              <Trash2 size={24} color="$dangerHard" strokeWidth={2} />
-            </View>
-            <FText variant="title" style={{ fontSize: 22, lineHeight: 28, marginTop: 14, textAlign: "center" }}>
-              {t("movementDetail.deleteTitle")}
-            </FText>
-            <FText variant="body" tone="inkMuted" style={{ fontSize: 14, lineHeight: 21, marginTop: 6, textAlign: "center" }}>
-              {`${title}, `}
-              <FText variant="body" style={{ fontSize: 14, fontFamily: fontFace.mono[500] }}>
-                {`${type === "expense" ? "−" : "+"}${formatMoney(amount, currency)}`}
-              </FText>
-              {`, ${t("movementDetail.deleteAfter", { account })}`}
-            </FText>
-            <YStack self="stretch" gap={10} mt={22}>
-              <FintButton variant="danger" haptic="warning" pending={deleteMutation.isPending} onPress={() => deleteMutation.mutate()}>
-                {deleteMutation.isPending ? t("movementUx.deleting") : t("movementDetail.deleteConfirm")}
-              </FintButton>
-              <FintButton variant="soft" onPress={() => setSheet(null)}>
-                {t("actions.cancel")}
-              </FintButton>
-            </YStack>
-          </YStack>
-        </FintSheet>
+        <ConfirmSheet
+          open={sheet === "delete"}
+          onClose={() => setSheet(null)}
+          icon={<Trash2 size={24} color="$dangerHard" strokeWidth={2} />}
+          title={t("movementDetail.deleteTitle")}
+          name={title}
+          amount={amount}
+          currency={currency}
+          sign={sign}
+          alwaysShowAmount
+          consequence={t("movementDetail.deleteAfter", { account })}
+          confirmLabel={deleteMutation.isPending ? t("movementUx.deleting") : t("movementDetail.deleteConfirm")}
+          pending={deleteMutation.isPending}
+          onConfirm={() => deleteMutation.mutate()}
+        />
+      ) : null}
+      {mountedSheet === "reverse" ? (
+        <ConfirmSheet
+          open={sheet === "reverse"}
+          onClose={() => setSheet(null)}
+          icon={<Undo2 size={24} color="$dangerHard" strokeWidth={2} />}
+          title={t("movementDetail.reverseTitle")}
+          name={title}
+          amount={amount}
+          currency={currency}
+          sign={sign}
+          alwaysShowAmount
+          consequence={t("movementDetail.reverseAfter", { account })}
+          confirmLabel={reverseMutation.isPending ? t("movementUx.reversing") : t("movementUx.reversePayment")}
+          pending={reverseMutation.isPending}
+          onConfirm={() => paymentId && reverseMutation.mutate(paymentId)}
+        />
       ) : null}
     </YStack>
   );
@@ -479,10 +509,11 @@ function DataRow({
   muted?: boolean;
   divider?: boolean;
   multiline?: boolean;
-  onPress: () => void;
+  /** Sin acción la fila solo se lee: sin flecha ni toque. */
+  onPress?: () => void;
 }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={value ? `${label}: ${value}` : label}>
+    <Pressable onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? "button" : "text"} accessibilityLabel={value ? `${label}: ${value}` : label}>
       {({ pressed }) => (
         <XStack items="center" gap={10} py={12} borderTopWidth={divider ? 1 : 0} borderColor="$line" bg={pressed ? "$surfaceSunken" : "transparent"}>
           <YStack flex={1} minW={0} gap={4}>
@@ -500,7 +531,7 @@ function DataRow({
               </FText>
             </XStack>
           </YStack>
-          <ChevronRight size={16} color="$inkFaint" strokeWidth={2} />
+          {onPress ? <ChevronRight size={16} color="$inkFaint" strokeWidth={2} /> : null}
         </XStack>
       )}
     </Pressable>
