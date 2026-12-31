@@ -98,7 +98,7 @@ export function SpendingCard({ currency, series, categories, accountLabel, loadi
   return (
     <YStack px={space[5]}>
       <SectionHeader title={title} actionLabel={t("home.spending.analysis")} onAction={() => router.push("/(tabs)/reports")} />
-      <GestureDetector gesture={swipe}>
+      <GestureDetector gesture={swipe} touchAction="pan-y">
         <Animated.View layout={LinearTransition.springify().damping(motion.springUi.damping).stiffness(motion.springUi.stiffness)}>
           <YStack gap={space[4]}>
             <SegmentedControl
@@ -262,6 +262,7 @@ function PaceChart({
           chartPressState={state}
           // Arrastre horizontal inmediato, sin mantener presionado; si el dedo va en vertical, manda el scroll de la pantalla.
           chartPressConfig={{ pan: { activeOffsetX: [-6, 6], failOffsetY: [-10, 10] } }}
+          gestureHandlerConfig={{ touchAction: "pan-y" }}
         >
           {({ points, yScale }) => {
             // La base del área y de la guía es el cero de la escala (con `domainPadding` ya no es el borde de abajo).
