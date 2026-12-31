@@ -25,8 +25,8 @@ const tones: Record<IconButtonTone, string> = {
 
 /**
  * Botón circular de icono: cerrar, volver, acciones de cabecera. 44 por defecto sobre `surface`, sin borde;
- * `brand` (amarillo) para la acción principal de una cabecera e `ink` para el estado activo. El icono hereda el
- * color que le pases.
+ * que es también el "+" que crea algo desde una cabecera; `ink` para el estado activo. El icono hereda el color
+ * que le pases.
  */
 export function IconButton({ icon, label, tone = "default", size = 44, hitSlop, ...props }: IconButtonProps) {
   const slop = hitSlop ?? Math.max(0, Math.ceil((MIN_TOUCH - size) / 2));

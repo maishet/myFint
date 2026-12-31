@@ -159,7 +159,7 @@ export default function GmailSettingsScreen() {
               {/* Conectar otro correo: botón secundario con contorno (el amarillo queda para la acción de cada tarjeta). */}
               <XStack mx={space[5]} mt={14} minH={52} rounded={radius.pill} borderWidth={1.5} borderColor="$line" items="center" justify="center" gap={8} opacity={full ? 0.42 : 1}>
                 {connectMutation.isPending ? <FintSpinner color="$ink" /> : <Plus size={16} color="$ink" strokeWidth={2.2} />}
-                <FText variant="body-strong" style={{ fontSize: 15 }}>
+                <FText maxFontSizeMultiplier={1.3} variant="body-strong" style={{ fontSize: 15 }}>
                   {sources.length ? t("gmailScreen.connectAnother") : t("gmailScreen.connectFirst")}
                 </FText>
               </XStack>

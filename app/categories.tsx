@@ -11,14 +11,17 @@ import type { Category, TransactionType } from "../src/api/types";
 import { isSystemCategory, sortByUsage, usageFromTransactions, type CategoryUsage } from "../src/categories/logic";
 import { CreateCategorySheet } from "../src/components/CreateCategorySheet";
 import { DataStateCard } from "../src/components/DataStateCard";
+import { DeleteSheet } from "../src/components/DeleteSheet";
 import { suggestedCategoryIcons } from "../src/finance/categoryIcons";
+import { budgetsOfCategory } from "../src/budgets/logic";
+import { useBudgets } from "../src/budgets/useBudgets";
 import { getCategoryLabel } from "../src/finance/categoryLabels";
 import { spendingRange } from "../src/home/spending";
 import { SkeletonBlock, SkeletonGroup } from "../src/components/Skeleton";
 import { COMPACT_FONT_SCALE, space } from "../src/theme/tokens";
 import { fontFace } from "../src/theme/typography";
 import { useScreenStatusBar } from "../src/theme/useScreenStatusBar";
-import { Amount, FintButton, FintSheet, FintSpinner, FText, IconButton, Monogram, SegmentedControl, SheetField, SheetTextInput, useNotify } from "../src/ui";
+import { Amount, FintButton, FText, IconButton, Monogram, SegmentedControl, SheetField, SheetTextInput, useNotify } from "../src/ui";
 import { SwipeActions, type SwipeAction } from "../src/ui/SwipeActions";
 
 const SEARCH_FROM = 8;
@@ -26,7 +29,7 @@ const SHEET_UNMOUNT_MS = 600;
 type Row = { category: Category; label: string; usage: CategoryUsage | null };
 
 /**
- * Categorías (marca D, K-06): volver, "Categorías" y el botón amarillo que crea con el tipo de la pestaña;
+ * Categorías (marca D, K-06): volver, "Categorías" y el botón que crea con el tipo de la pestaña;
  * Egresos | Ingresos con su cantidad en `mono`; el buscador si son más de ocho; y una fila a todo el ancho por
  * categoría: su emoji en el cuadro de 44 sobre `categoryTint` de su tono, el nombre y lo que movió en el mes
  * (egresos e ingresos, sumado en la app). Las del sistema llevan el candado. Orden por uso del mes y, las no
@@ -104,6 +107,9 @@ export default function CategoriesScreen() {
     [all, type, needle, t, usage],
   );
 
+  const budgets = useBudgets();
+  const deletedBudgets = budgetsOfCategory(budgets.query.data?.items ?? [], deleteMounted?.id).length;
+
   const deleteMutation = useMutation({
     mutationFn: (id: string) => financeApi.deleteCategory(id),
     onSuccess: async () => {
@@ -153,14 +159,7 @@ export default function CategoriesScreen() {
           <FText accessibilityRole="header" maxFontSizeMultiplier={COMPACT_FONT_SCALE} style={{ ...SCREEN_TITLE, flex: 1 }} numberOfLines={2}>
             {t("categories.routeTitle")}
           </FText>
-          {/* "Nueva categoría" en amarillo; desde 1.3 queda solo el ícono para que el título no se parta en tres. */}
-          {fontScale >= COMPACT_FONT_SCALE ? (
-            <IconButton label={t("categoriesScreen.newCategory")} tone="brand" icon={<Plus size={20} color="$onBrand" strokeWidth={2.2} />} onPress={openCreate} />
-          ) : (
-            <FintButton size="mini" px={14} icon={<Plus size={16} color="$onBrand" strokeWidth={2.4} />} onPress={openCreate}>
-              {t("categoriesScreen.newCategory")}
-            </FintButton>
-          )}
+          <IconButton label={t("categoriesScreen.newCategory")} icon={<Plus size={20} color="$ink" strokeWidth={2.2} />} onPress={openCreate} />
         </XStack>
         <FText tone="inkMuted" style={{ paddingHorizontal: space[5], paddingTop: 4, fontSize: 15, lineHeight: 22 }}>
           {t("categoriesScreen.intro")}
@@ -187,6 +186,7 @@ export default function CategoriesScreen() {
               <SheetTextInput
                 value={query}
                 onChangeText={setQuery}
+                maxFontSizeMultiplier={1.3}
                 placeholder={t("movementForm.categorySheet.search")}
                 accessibilityLabel={t("movementForm.categorySheet.search")}
                 returnKeyType="search"
@@ -268,32 +268,15 @@ export default function CategoriesScreen() {
 
       {/* Confirmar eliminar: la misma hoja que eliminar un movimiento. */}
       {deleteMounted ? (
-        <FintSheet open={Boolean(deleteTarget)} onClose={() => !deleteMutation.isPending && setDeleteTarget(null)}>
-          <YStack items="center" px={space[5]} pt={space[4]}>
-            <View width={60} height={60} rounded={20} bg="$dangerWash" items="center" justify="center">
-              <Trash2 size={24} color="$dangerHard" strokeWidth={2} />
-            </View>
-            <FText variant="title" style={{ fontSize: 22, lineHeight: 28, marginTop: 14, textAlign: "center" }}>
-              {t("categories.deleteTitle")}
-            </FText>
-            <FText tone="inkMuted" style={{ fontSize: 14, lineHeight: 21, marginTop: 6, textAlign: "center" }}>
-              {t("categories.deleteDescription", { name: getCategoryLabel(deleteMounted.name, t) })}
-            </FText>
-            <YStack self="stretch" gap={10} mt={22}>
-              <FintButton
-                variant="danger"
-                haptic="warning"
-                pending={deleteMutation.isPending}
-                onPress={() => deleteMutation.mutate(deleteMounted.id)}
-              >
-                {deleteMutation.isPending ? <FintSpinner color="$onDanger" /> : t("categories.deleteConfirm")}
-              </FintButton>
-              <FintButton variant="soft" pending={deleteMutation.isPending} onPress={() => setDeleteTarget(null)}>
-                {t("actions.cancel")}
-              </FintButton>
-            </YStack>
-          </YStack>
-        </FintSheet>
+        <DeleteSheet
+          open={Boolean(deleteTarget)}
+          onClose={() => setDeleteTarget(null)}
+          title={t("categories.deleteTitle")}
+          description={`${t("categories.deleteDescription", { name: getCategoryLabel(deleteMounted.name, t) })}${deletedBudgets ? ` ${t("budgets.deletedWithCategory", { count: deletedBudgets })}` : ""}`}
+          confirmLabel={t("categories.deleteConfirm")}
+          pending={deleteMutation.isPending}
+          onConfirm={() => deleteMutation.mutate(deleteMounted.id)}
+        />
       ) : null}
     </YStack>
   );

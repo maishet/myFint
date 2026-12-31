@@ -1,16 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarDays, ChevronDown, ChevronRight, Landmark, Lock, Repeat, Shapes, Zap, X } from "@tamagui/lucide-icons-2";
+import { CalendarDays, ChevronDown, Landmark, Lock, Repeat, Shapes, Zap, X } from "@tamagui/lucide-icons-2";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { KeyboardAwareScrollView, KeyboardStickyView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Text, View, XStack, YStack } from "tamagui";
+import { View, XStack, YStack } from "tamagui";
 import { z } from "zod";
 import { CurrencySheet } from "../src/accounts/CurrencySheet";
 import { useCapabilities } from "../src/api/capabilities";
 import { financeApi } from "../src/api/finance";
 import { DataStateCard } from "../src/components/DataStateCard";
+import { ErrorText, LinkRow, RowIcon } from "../src/components/FormRows";
 import { UnsavedChangesDialog } from "../src/components/UnsavedChangesDialog";
 import { getCategoryLabel } from "../src/finance/categoryLabels";
 import { parseDateString, todayDateString } from "../src/finance/dates";
@@ -32,7 +33,6 @@ import {
   FintSpinner,
   FText,
   IconButton,
-  Monogram,
   PressableScale,
   SegmentedControl,
   SheetField,
@@ -591,71 +591,6 @@ function Field({ label, error, children }: { label: string; error?: string; chil
       {children}
       {error ? <ErrorText>{error}</ErrorText> : null}
     </YStack>
-  );
-}
-
-function ErrorText({ children }: { children: ReactNode }) {
-  return (
-    <FText variant="caption" tone="dangerHard" style={{ fontFamily: fontFace.sans[600], marginTop: 6, marginHorizontal: 2 }}>
-      {children}
-    </FText>
-  );
-}
-
-/** Cuadro `surface` de 40 con el ícono de la fila (H-08). */
-function RowIcon({ children }: { children: ReactNode }) {
-  return (
-    <View width={40} height={40} rounded={14} bg="$surface" items="center" justify="center">
-      {children}
-    </View>
-  );
-}
-
-/**
- * Fila que abre una hoja (H-08), a todo el ancho: el cuadro de 40 con el ícono (o el emoji de la categoría sobre su
- * color), la etiqueta a 12 arriba y el valor a 15 debajo, y la flecha.
- */
-function LinkRow({
-  icon,
-  emoji,
-  emojiName,
-  label,
-  detail,
-  value,
-  muted,
-  invalid,
-  divider,
-  onPress,
-}: {
-  icon: ReactNode;
-  emoji?: string | null;
-  emojiName?: string;
-  label: string;
-  detail?: ReactNode;
-  value?: string;
-  muted?: boolean;
-  invalid?: boolean;
-  divider?: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <PressableScale onPress={onPress} scaleTo={0.99} accessibilityRole="button" accessibilityLabel={value ? `${label}: ${value}` : label}>
-      <XStack items="center" gap={12} py={13} borderTopWidth={divider ? 1 : 0} borderColor="$line">
-        {emoji ? <Monogram name={emojiName ?? label} emoji={emoji} size={38} /> : <RowIcon>{icon}</RowIcon>}
-        <YStack flex={1} minW={0} gap={2}>
-          <FText tone={invalid ? "dangerHard" : "inkFaint"} maxFontSizeMultiplier={1.5} style={{ fontFamily: fontFace.display[700], fontSize: 12, lineHeight: 16 }}>
-            {label}
-          </FText>
-          {value ? (
-            <FText tone={muted ? "inkFaint" : "ink"} numberOfLines={2} style={{ fontFamily: fontFace.display[700], fontSize: 15, lineHeight: 20 }}>
-              {value}
-            </FText>
-          ) : null}
-          {detail}
-        </YStack>
-        <ChevronRight size={18} color="$inkFaint" strokeWidth={2} />
-      </XStack>
-    </PressableScale>
   );
 }
 

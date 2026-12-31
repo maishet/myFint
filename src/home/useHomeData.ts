@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { useCapabilities } from "../api/capabilities";
 import { financeApi } from "../api/finance";
+import { useBudgets } from "../budgets/useBudgets";
 import { buildSpendingSeries, spendingRange } from "./spending";
 import { useAttention } from "./useAttention";
 
@@ -34,6 +35,7 @@ export function useHomeData(selectedAccount: { id: string; name: string } | null
   });
 
   const attention = useAttention();
+  const budgets = useBudgets();
 
   // La serie de Ritmo la calcula el backend nuevo (`/api/dashboard/spending`). Con el anterior, se arma aquí con los
   // movimientos de dos meses.
@@ -82,6 +84,7 @@ export function useHomeData(selectedAccount: { id: string; name: string } | null
       attention.refetch(),
       seriesQuery.refetch(),
       categoriesQuery.refetch(),
+      budgets.available ? budgets.query.refetch() : null,
     ]);
 
   return {

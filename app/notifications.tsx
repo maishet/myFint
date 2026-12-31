@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
-import { Check, CheckCheck, ChevronLeft, Inbox, Mail, Receipt, Shield, TrendingUp, TriangleAlert } from "@tamagui/lucide-icons-2";
+import { Check, CheckCheck, ChevronLeft, Gauge, Inbox, Mail, Receipt, Shield, TrendingUp, TriangleAlert } from "@tamagui/lucide-icons-2";
 import { useRouter } from "expo-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { View, XStack, YStack, useTheme } from "tamagui";
 import { financeApi } from "../src/api/finance";
 import type { NotificationPage, PaymentOccurrence, UserNotification } from "../src/api/types";
+import { AmountText } from "../src/budgets/AmountText";
 import { DataStateCard } from "../src/components/DataStateCard";
 import { OccurrencePaymentSheet } from "../src/components/OccurrencePaymentSheet";
 import { SwipeableRow } from "../src/components/SwipeableRow";
@@ -551,6 +552,21 @@ function FeedRow({
     const device = item.data.deviceName || t(item.data.platform === "ios" ? "notificationsScreen.iphone" : "notificationsScreen.android");
     title = t("notificationsScreen.newLogin");
     detail = <Line>{item.data.installationId === installationId ? t("notificationsScreen.newLoginHere", { device }) : device}</Line>;
+  } else if (item.kind === "budget_alert") {
+    const { category, currency, level, percent, spent, limit } = item.data;
+    const reached = level === 100;
+    color = reached ? theme.flowOut.val : theme.signal.val;
+    icon = <Gauge size={16} color={color as never} strokeWidth={2} />;
+    title = t(reached ? "budgets.alertReached" : "budgets.alertNear", { category: getCategoryLabel(category, t), percent });
+    detail = (
+      <AmountText
+        template={t("budgets.spentOf", { spent: "{spent}", limit: "{limit}" })}
+        amounts={{ spent, limit }}
+        currency={currency}
+        tone="inkFaint"
+        style={{ fontFamily: fontFace.sans[600], fontSize: 13, lineHeight: 18 }}
+      />
+    );
   } else {
     title = t("notificationsScreen.paymentRecorded", { title: item.data.title });
     detail = (

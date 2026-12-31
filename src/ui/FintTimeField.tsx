@@ -134,7 +134,7 @@ function Wheel({ values, value, onChange }: { values: number[]; value: number; o
         }}
         renderItem={({ item, index }) => (
           <View height={ITEM} items="center" justify="center" style={isWeb ? webSnap.item : undefined}>
-            <FText
+            <FText maxFontSizeMultiplier={1.3}
               variant="amount-lg"
               tone={index === center ? "ink" : "inkFaint"}
               style={{ fontSize: index === center ? 26 : 20, opacity: Math.abs(index - center) > 1 ? 0.5 : 1 }}

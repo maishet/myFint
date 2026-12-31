@@ -96,3 +96,22 @@ export const TransactionPageSchema = z.object({
     nextCursor: z.string().nullable(),
   }),
 })
+
+export const BudgetsOverviewSchema = z.object({
+  month: z.string(),
+  daysLeft: z.number(),
+  items: z.array(
+    z.object({
+      id: z.string(),
+      categoryId: z.string(),
+      category: z.string(),
+      icon: z.string().nullable(),
+      currency: z.string(),
+      limitAmount: z.number(),
+      spentAmount: z.number(),
+      remainingAmount: z.number(),
+      percent: z.number(),
+      status: z.enum(['ok', 'near', 'reached']),
+    }),
+  ),
+})

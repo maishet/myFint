@@ -62,6 +62,7 @@ export interface AppCapabilities {
     deviceSessions?: boolean
     homeLayout?: boolean
     dashboardSpending?: boolean
+    budgets?: boolean
   }
   jobs?: {
     paymentOccurrencesGenerate: boolean
@@ -124,6 +125,37 @@ export interface Category {
   icon: string | null
 }
 
+/** El límite mensual de una categoría en una moneda, con lo gastado en el mes hasta hoy. */
+export interface Budget {
+  id: string
+  categoryId: string
+  category: string
+  icon: string | null
+  currency: string
+  limitAmount: number
+  spentAmount: number
+  /** Negativo si se pasó. */
+  remainingAmount: number
+  /** Redondeado hacia abajo. */
+  percent: number
+  /** `near` desde 80 %, `reached` desde 100 %. */
+  status: 'ok' | 'near' | 'reached'
+}
+
+export interface BudgetsOverview {
+  /** "2026-12". */
+  month: string
+  /** Contando hoy. */
+  daysLeft: number
+  items: Budget[]
+}
+
+export interface CreateBudgetInput {
+  categoryId: string
+  currency: string
+  limitAmount: number
+}
+
 // NOTE: 'credit_card' can still appear in `kind` for legacy rules/occurrences created before the
 // credit-card payment flow was removed (single-step fixed_payment only). The app no longer lets
 // users create, edit, or pay those legacy items — they are shown as read-only history if present.
@@ -179,6 +211,20 @@ export type UserNotification =
       readAt: string | null
       link: string
     }
+  | { id: string; kind: 'budget_alert'; data: BudgetAlertData; createdAt: string; readAt: string | null; link: string }
+
+/** Un presupuesto cruzó el 80 % o el 100 %; los montos son los de ese momento. */
+export interface BudgetAlertData {
+  budgetId: string
+  categoryId: string
+  category: string
+  currency: string
+  level: 80 | 100
+  percent: number
+  spent: number
+  limit: number
+  month: string
+}
 
 /** "Gasto fuera de lo usual": una categoría por encima de su promedio, o un gasto muy por encima de lo normal. */
 export type UnusualSpendData =

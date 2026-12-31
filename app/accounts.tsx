@@ -15,10 +15,22 @@ import { DataStateCard } from "../src/components/DataStateCard";
 import { getAccountTypeLabel } from "../src/finance/accountTypes";
 import { usePressOnce } from "../src/hooks/usePressOnce";
 import { SkeletonBlock, SkeletonGroup } from "../src/components/Skeleton";
-import { COMPACT_FONT_SCALE, space, ticket } from "../src/theme/tokens";
+import { COMPACT_FONT_SCALE, space } from "../src/theme/tokens";
 import { fontFace } from "../src/theme/typography";
 import { useScreenStatusBar } from "../src/theme/useScreenStatusBar";
-import { Amount, FintButton, FintConfirmDialog, FintLottie, FText, IconButton, PressableScale, RowAmount, Ticket, TicketBar } from "../src/ui";
+import {
+  Amount,
+  CurrencySwitch,
+  FintButton,
+  FintConfirmDialog,
+  FintLottie,
+  FText,
+  IconButton,
+  RowAmount,
+  Ticket,
+  TicketBar,
+  TicketFigure,
+} from "../src/ui";
 import { useNotify } from "../src/ui/notify";
 import { SwipeActions, type SwipeAction } from "../src/ui/SwipeActions";
 
@@ -205,54 +217,6 @@ export default function AccountsScreen() {
 /** Títulos de la marca D: pantalla secundaria 26 y sección 20, en Figtree Bold (no hay 800 cargado). */
 const SCREEN_TITLE = { fontFamily: fontFace.display[700], fontSize: 26, lineHeight: 31, letterSpacing: -0.6 } as const;
 const SECTION_TITLE = { fontFamily: fontFace.display[700], fontSize: 20, lineHeight: 25, letterSpacing: -0.4 } as const;
-
-/** PEN | USD dentro de la boleta: la elegida en tinta (`slabInk`, igual en los dos temas) con texto amarillo, el resto sobre la ficha al 10 %. */
-function CurrencySwitch({ currencies, value, onChange, label }: { currencies: string[]; value: string; onChange: (c: string) => void; label: string }) {
-  return (
-    <XStack p={3} rounded={999} style={{ backgroundColor: ticket.control }} accessibilityRole="radiogroup" accessibilityLabel={label}>
-      {currencies.map((c) => {
-        const active = c === value;
-        return (
-          <PressableScale
-            key={c}
-            onPress={() => onChange(c)}
-            haptic="select"
-            hitSlop={{ top: 8, bottom: 8 }}
-            accessibilityRole="radio"
-            accessibilityState={{ checked: active }}
-            accessibilityLabel={c}
-          >
-            <View height={28} px={12} rounded={999} items="center" justify="center" bg={active ? "$slabInk" : undefined}>
-              <FText
-                maxFontSizeMultiplier={COMPACT_FONT_SCALE}
-                color={active ? "$slab" : "$slabInk"}
-                style={{ fontFamily: fontFace.sans[600], fontSize: 12, lineHeight: 16 }}
-              >
-                {c}
-              </FText>
-            </View>
-          </PressableScale>
-        );
-      })}
-    </XStack>
-  );
-}
-
-/** Una cifra de la parte de abajo de la boleta: etiqueta en `slabMuted` y el monto a 18 en `slabInk`. */
-function TicketFigure({ label, value, currency }: { label: string; value: number | null; currency: string }) {
-  return (
-    <YStack flex={1} minW={140} gap={2}>
-      <FText tone="slabMuted" style={{ fontFamily: fontFace.sans[600], fontSize: 12, lineHeight: 16 }}>
-        {label}
-      </FText>
-      {value === null ? (
-        <TicketBar width={110} height={20} mt={2} />
-      ) : (
-        <Amount value={value} currency={currency} onSlab style={{ fontFamily: fontFace.mono[600], fontSize: 18, lineHeight: 24 }} />
-      )}
-    </YStack>
-  );
-}
 
 /** El ícono del tipo de cuenta en el cuadro de 44: las cuentas no tienen emoji en la API. */
 function AccountIcon({ type }: { type: string }) {

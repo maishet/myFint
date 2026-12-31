@@ -5,6 +5,8 @@ export const TAB_PATHS: readonly string[] = ["/dashboard", "/movements", "/debts
 const BY_PATH: Record<string, DesktopSection> = {
   "/dashboard": "dashboard",
   "/notifications": "dashboard",
+  "/budgets": "dashboard",
+  "/budget-form": "dashboard",
   "/search": "movements",
   "/movements": "movements",
   "/transaction-detail": "movements",

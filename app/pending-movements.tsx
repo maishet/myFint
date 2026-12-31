@@ -337,11 +337,12 @@ export default function PendingMovementsScreen() {
         </XStack>
       ) : null}
       {items.length ? (
-        <XStack items="center" justify="space-between" gap={space[3]} mt={space[4]}>
+        // Con letra grande la ayuda baja a su propia línea, sin cortarse.
+        <XStack items="center" justify="space-between" columnGap={space[3]} flexWrap="wrap" mt={space[4]}>
           <FText style={{ fontFamily: fontFace.display[700], fontSize: 13, lineHeight: 18 }}>
             {t("pendingScreen.count", { count: total })}
           </FText>
-          <FText tone="inkFaint" numberOfLines={1} style={{ flexShrink: 1, fontSize: 13, lineHeight: 18 }}>
+          <FText tone="inkFaint" style={{ fontSize: 13, lineHeight: 18 }}>
             {t(selectionMode ? "pendingScreen.tapToMark" : "pendingScreen.swipeHint")}
           </FText>
         </XStack>
@@ -451,7 +452,7 @@ export default function PendingMovementsScreen() {
             >
               <XStack height={48} rounded={radius.xl} bg="$surfaceSunken" items="center" justify="center" gap={8} opacity={selectedIds.size ? 1 : 0.5}>
                 {bulkDiscardMutation.isPending ? <FintSpinner color="$ink" /> : <X size={16} color="$ink" strokeWidth={2.2} />}
-                <FText variant="body-strong">{t("pendingScreen.discardCount", { count: selectedIds.size })}</FText>
+                <FText maxFontSizeMultiplier={1.3} variant="body-strong">{t("pendingScreen.discardCount", { count: selectedIds.size })}</FText>
               </XStack>
             </PressableScale>
           </XStack>

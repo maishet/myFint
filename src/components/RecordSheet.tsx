@@ -1,11 +1,12 @@
 import { Platform } from "react-native";
-import { ArrowDown, ArrowLeftRight, ArrowUp, ChevronRight, Download, HelpCircle, Inbox, Mail, RefreshCw, Settings, Tag, Upload } from "@tamagui/lucide-icons-2";
+import { ArrowDown, ArrowLeftRight, ArrowUp, ChevronRight, Download, Gauge, HelpCircle, Inbox, Mail, RefreshCw, Settings, Tag, Upload } from "@tamagui/lucide-icons-2";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter, type Href } from "expo-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import Animated, { cancelAnimation, Easing, FadeIn, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from "react-native-reanimated";
 import { View, XStack, YStack, useTheme } from "tamagui";
+import { useCapabilities } from "../api/capabilities";
 import { financeApi } from "../api/finance";
 import { getAppLocale } from "../i18n";
 import { gmailSummary, syncAgo } from "../settings/logic";
@@ -158,6 +159,7 @@ export function MoreSheet({ open, onClose }: SheetProps) {
   const queryClient = useQueryClient();
   const notify = useNotify();
 
+  const { capabilities } = useCapabilities();
   const pendingQuery = useQuery({ queryKey: ["pending-movements", "summary"], queryFn: financeApi.getPendingMovementsSummary, enabled: open });
   const categoriesQuery = useQuery({ queryKey: ["categories"], queryFn: () => financeApi.listCategories(), enabled: open });
   const sourcesQuery = useQuery({ queryKey: ["gmail-sources"], queryFn: financeApi.listGmailSources, enabled: open });
@@ -220,7 +222,7 @@ export function MoreSheet({ open, onClose }: SheetProps) {
     ? t(gmail.state === "connected" ? "home.more.gmailConnected" : gmail.state === "reconnect" ? "home.more.gmailReconnect" : "home.more.gmailOff")
     : "";
 
-  const rows: { key: string; icon: typeof Download; label: string; subtitle?: string; trailing: ReactNode; onPress?: () => void; a11y?: string }[] = [];
+  const rows: { key: string; icon: typeof Download; label: string; subtitle?: string; /** Sin él, el chevron. */ trailing?: ReactNode; onPress?: () => void; a11y?: string }[] = [];
   if (pending > 0) {
     rows.push({
       key: "review",
@@ -249,6 +251,9 @@ export function MoreSheet({ open, onClose }: SheetProps) {
       a11y: gmailSoon ? `${t("home.more.gmail")}. ${t("comingSoon.tapHint")}` : `${t("home.more.gmail")}. ${gmailStatus}`,
     });
   }
+  if (capabilities.features.budgets) {
+    rows.push({ key: "budgets", icon: Gauge, label: t("budgets.title"), subtitle: t("budgets.moreHint"), onPress: () => go("/budgets") });
+  }
   const exportSoon = isComingSoon("reportExport");
   rows.push(
     {
@@ -256,12 +261,12 @@ export function MoreSheet({ open, onClose }: SheetProps) {
       icon: Download,
       label: t("home.more.export"),
       subtitle: t("home.more.exportHint"),
-      trailing: exportSoon ? <SoonBadge /> : <Aside />,
+      trailing: exportSoon ? <SoonBadge /> : undefined,
       onPress: exportSoon ? () => explain("reportExport") : () => go({ pathname: "/(tabs)/reports", params: { open: "export" } }),
       a11y: exportSoon ? `${t("home.more.export")}. ${t("comingSoon.tapHint")}` : undefined,
     },
-    { key: "settings", icon: Settings, label: t("home.more.settings"), trailing: <Aside />, onPress: () => go("/settings") },
-    { key: "help", icon: HelpCircle, label: t("home.more.help"), trailing: <Aside />, onPress: () => go("/support") },
+    { key: "settings", icon: Settings, label: t("home.more.settings"), onPress: () => go("/settings") },
+    { key: "help", icon: HelpCircle, label: t("home.more.help"), onPress: () => go("/support") },
   );
 
   const categoriesDetail = categoriesQuery.data ? t("home.more.categoriesCount", { count: categoriesQuery.data.length }) : "";
@@ -320,7 +325,8 @@ export function MoreSheet({ open, onClose }: SheetProps) {
                   ) : null}
                 </View>
               }
-              trailing={row.trailing}
+              trailing={row.trailing ?? <Aside />}
+              trailingInline={!row.trailing}
               onPress={row.onPress}
               accessibilityLabel={row.a11y}
             />

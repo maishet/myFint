@@ -4,6 +4,9 @@ import type { PendingMovementPage } from "./types";
 /** Lo que cambia al confirmar un pendiente. */
 export const PENDING_CONFIRMED_KEYS = ["pending-movements", "transactions", "dashboard", "summary", "accounts", "reports", "payment-occurrences"];
 
+/** Lo que cambia al pagar una cuota: el movimiento que crea también cuenta en el Inicio y los presupuestos. */
+export const PAYMENT_RECORDED_KEYS = ["payment-occurrences", "summary", "accounts", "transactions", "dashboard", "reports"];
+
 /** Datos de los tabs: con una pantalla encima no se ven, así que se piden recién al volver. */
 const TAB_KEYS = new Set(["transactions", "dashboard", "summary", "accounts", "reports"]);
 

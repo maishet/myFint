@@ -762,7 +762,7 @@ function DataRow({
           <FText
             variant="body"
             tone={missing ? "ink" : muted ? "inkFaint" : "ink"}
-            numberOfLines={1}
+            numberOfLines={2}
             style={{ flex: 1, textAlign: "right", fontSize: 14, fontFamily: fontFace.sans[missing ? 600 : 500] }}
           >
             {missing ? chooseLabel : value}

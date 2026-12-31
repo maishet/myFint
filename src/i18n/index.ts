@@ -22,6 +22,7 @@ import { loadingScreenTranslations } from "./loadingScreen";
 import { notificationsTranslations } from "./notifications";
 import { searchTranslations } from "./search";
 import { comingSoonTranslations } from "./comingSoon";
+import { budgetsTranslations } from "./budgets";
 
 export type { AppLanguage };
 
@@ -2955,6 +2956,11 @@ for (const [language, bundle] of Object.entries(searchTranslations)) {
 }
 
 for (const [language, bundle] of Object.entries(comingSoonTranslations)) {
+  i18n.addResourceBundle(language, "translation", bundle, true, false);
+}
+
+// Presupuestos por categoría.
+for (const [language, bundle] of Object.entries(budgetsTranslations)) {
   i18n.addResourceBundle(language, "translation", bundle, true, false);
 }
 

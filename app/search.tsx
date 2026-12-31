@@ -420,7 +420,7 @@ export default function SearchScreen() {
               accessibilityLabel={t("search.label")}
               accessibilityHint={t("search.placeholder")}
               selectionColor={theme.ink.val}
-              style={[textStyles.body as TextStyle, { fontSize: 16, color: theme.ink.val, paddingVertical: 0 }]}
+              style={[textStyles.body as TextStyle, { fontSize: 16, color: theme.ink.val, paddingVertical: 8 }]}
             />
           </View>
           {text ? (

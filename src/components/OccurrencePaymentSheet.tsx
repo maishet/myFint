@@ -6,7 +6,7 @@ import { Pressable } from "react-native";
 import { View, XStack, YStack } from "tamagui";
 import { z } from "zod";
 import { financeApi } from "../api/finance";
-import { refreshFinance } from "../api/refreshFinance";
+import { PAYMENT_RECORDED_KEYS, refreshFinance } from "../api/refreshFinance";
 import type { AccountOption, PaymentOccurrence } from "../api/types";
 import { getAccountTypeLabel } from "../finance/accountTypes";
 import { parseDateString, todayDateString } from "../finance/dates";
@@ -106,7 +106,7 @@ export function OccurrencePaymentSheet({
       // plano. Esperar los cinco refrescos dejaba el spinner girando mientras el API respondía (lento si estaba dormido).
       onOpenChange(false);
       notify.success(t("payments.paymentRecorded"), { message: t("payments.occurrenceUpdated") });
-      refreshFinance(queryClient, ["payment-occurrences", "summary", "accounts", "transactions", "reports"]);
+      refreshFinance(queryClient, PAYMENT_RECORDED_KEYS);
     },
     onError: () => setErrorMessage(t("payments.paymentError")),
   });
@@ -196,7 +196,7 @@ export function OccurrencePaymentSheet({
                           <FText variant="body-strong" numberOfLines={1}>
                             {account.name}
                           </FText>
-                          <FText variant="caption" tone="inkFaint" numberOfLines={1}>
+                          <FText variant="caption" tone="inkFaint" numberOfLines={2}>
                             {[typeLabel, account.currency].filter(Boolean).join(" · ")}
                           </FText>
                         </YStack>

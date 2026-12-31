@@ -242,7 +242,7 @@ function SheetHeader({
           </FText>
         ) : null}
         {subtitle ? (
-          <FText tone="inkMuted" numberOfLines={1} style={{ fontSize: 14, lineHeight: 19, marginTop: 2 }}>
+          <FText tone="inkMuted" numberOfLines={3} maxFontSizeMultiplier={1.3} style={{ fontSize: 14, lineHeight: 19, marginTop: 2 }}>
             {subtitle}
           </FText>
         ) : null}

@@ -100,12 +100,12 @@ export function TaskProgress({ variant = "screen", kind, icon, title, steps = []
   if (variant === "inline") {
     return (
       <XStack height={36} px={14} gap={8} items="center" rounded={radius.pill} bg="$surface" accessibilityRole="progressbar" accessibilityValue={known ? { min: 0, max: 100, now: Math.round((progress ?? 0) * 100) } : undefined}>
-        <FText tone="ink" style={{ fontFamily: fontFace.sans[600], fontSize: 13, lineHeight: 18 }}>
+        <FText maxFontSizeMultiplier={1.3} tone="ink" style={{ fontFamily: fontFace.sans[600], fontSize: 13, lineHeight: 18 }}>
           {title}
         </FText>
         {known ? <Odometer value={Math.round((progress ?? 0) * 100)} digits={2} size={13} tone="ink" /> : <Clock seconds={elapsed} size={13} tone="ink" />}
         {known ? (
-          <FText tone="ink" style={{ fontFamily: fontFace.mono[500], fontSize: 13, lineHeight: 18 }}>
+          <FText maxFontSizeMultiplier={1.3} tone="ink" style={{ fontFamily: fontFace.mono[500], fontSize: 13, lineHeight: 18 }}>
             %
           </FText>
         ) : null}

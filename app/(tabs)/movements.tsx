@@ -519,6 +519,7 @@ export default function MovementsScreen() {
             key={c}
             divider={i > 0}
             title={c}
+            trailingInline
             trailing={c === currency ? <Check size={18} color="$ink" strokeWidth={2.4} /> : undefined}
             onPress={() => {
               setSummaryCurrency(c);

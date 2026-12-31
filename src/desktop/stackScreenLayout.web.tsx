@@ -5,7 +5,7 @@ import { DesktopColumn } from "./DesktopColumn";
 const FULL_WIDTH = new Set(["index", "login", "auth/callback", "onboarding", "(tabs)", "transaction-form"]);
 
 /** Listas con montos a la derecha: un poco más anchas que un formulario o Ajustes. */
-const LIST_SCREENS = new Set(["accounts", "categories", "notifications", "search", "pending-movements"]);
+const LIST_SCREENS = new Set(["budgets", "accounts", "categories", "notifications", "search", "pending-movements"]);
 
 /** Las pantallas apiladas (Ajustes, Cuentas, un detalle, un formulario) van en una columna centrada en escritorio. */
 export const stackScreenLayout = ({ children, route }: { children: ReactElement; route: { name: string } }): ReactElement =>
