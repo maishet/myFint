@@ -12,6 +12,8 @@ import { isSystemCategory, sortByUsage, usageFromTransactions, type CategoryUsag
 import { CreateCategorySheet } from "../src/components/CreateCategorySheet";
 import { DataStateCard } from "../src/components/DataStateCard";
 import { suggestedCategoryIcons } from "../src/finance/categoryIcons";
+import { budgetsOfCategory } from "../src/budgets/logic";
+import { useBudgets } from "../src/budgets/useBudgets";
 import { getCategoryLabel } from "../src/finance/categoryLabels";
 import { spendingRange } from "../src/home/spending";
 import { SkeletonBlock, SkeletonGroup } from "../src/components/Skeleton";
@@ -103,6 +105,9 @@ export default function CategoriesScreen() {
       ),
     [all, type, needle, t, usage],
   );
+
+  const budgets = useBudgets();
+  const deletedBudgets = budgetsOfCategory(budgets.query.data?.items ?? [], deleteMounted?.id).length;
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => financeApi.deleteCategory(id),
@@ -278,6 +283,7 @@ export default function CategoriesScreen() {
             </FText>
             <FText tone="inkMuted" style={{ fontSize: 14, lineHeight: 21, marginTop: 6, textAlign: "center" }}>
               {t("categories.deleteDescription", { name: getCategoryLabel(deleteMounted.name, t) })}
+              {deletedBudgets ? ` ${t("budgets.deletedWithCategory", { count: deletedBudgets })}` : ""}
             </FText>
             <YStack self="stretch" gap={10} mt={22}>
               <FintButton

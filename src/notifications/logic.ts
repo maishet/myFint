@@ -40,7 +40,7 @@ export function bellState(todo: number, unread: number): { count: number; dot: b
   return { count: todo, dot: todo === 0 && unread > 0 };
 }
 
-const KNOWN_KINDS = new Set<string>(["gmail_imported", "payment_recorded", "unusual_spend", "new_login"]);
+const KNOWN_KINDS = new Set<string>(["gmail_imported", "payment_recorded", "unusual_spend", "new_login", "budget_alert"]);
 
 /** Solo los tipos que esta versión sabe mostrar: un aviso nuevo del backend no rompe la lista de una app vieja. */
 export function knownNotifications(items: readonly UserNotification[]): UserNotification[] {
@@ -68,6 +68,8 @@ export function notificationRoute(item: UserNotification, now = new Date()): Rou
       return { pathname: "/(tabs)/debts" };
     case "new_login":
       return { pathname: "/profile" };
+    case "budget_alert":
+      return { pathname: "/budgets" };
     case "unusual_spend": {
       const data = item.data;
       if (data.scope === "category") return { pathname: "/(tabs)/movements", params: { q: data.category, qt: String(now.getTime()) } };

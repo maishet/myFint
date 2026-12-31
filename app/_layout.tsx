@@ -332,6 +332,24 @@ function RootLayoutNav() {
             }}
           />
           <Stack.Screen
+            name="budgets"
+            options={{
+              // La pantalla dibuja su propia barra.
+              headerShown: false,
+              title: t("budgets.title"),
+              contentStyle: { backgroundColor: theme.background.val },
+            }}
+          />
+          <Stack.Screen
+            name="budget-form"
+            options={{
+              // La pantalla dibuja su propia barra.
+              headerShown: false,
+              title: t("budgets.title"),
+              contentStyle: { backgroundColor: theme.background.val },
+            }}
+          />
+          <Stack.Screen
             name="settings"
             options={{
               headerShown: false,

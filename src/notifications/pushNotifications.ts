@@ -99,6 +99,7 @@ export function attachNotificationResponseListener(router: Router) {
   const handle = (response: { notification: { request: { content: { data?: Record<string, unknown> } } } } | null) => {
     const url = response?.notification.request.content.data?.url
     if (url === '/pending-movements') router.push('/pending-movements')
+    else if (url === '/budgets') router.push('/budgets')
     else if (typeof url === 'string' && url.startsWith('/debts')) router.push('/(tabs)/debts')
   }
   loadNotifications().then((Notifications) => {

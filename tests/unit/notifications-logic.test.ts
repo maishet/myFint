@@ -81,3 +81,15 @@ describe('avisos de gasto fuera de lo usual e inicio de sesión', () => {
     expect(knownNotifications([category, future, login]).map((n) => n.id)).toEqual(['c', 'l'])
   })
 })
+
+describe('avisos de presupuesto', () => {
+  const alert: UserNotification = {
+    id: 'b', kind: 'budget_alert', createdAt: now.toISOString(), readAt: null, link: '/budgets',
+    data: { budgetId: 'b1', categoryId: 'c1', category: 'Transporte', currency: 'PEN', level: 80, percent: 84, spent: 168, limit: 200, month: '2026-09' },
+  }
+
+  test('se muestran y abren Presupuestos', () => {
+    expect(knownNotifications([alert])).toEqual([alert])
+    expect(notificationRoute(alert)).toEqual({ pathname: '/budgets' })
+  })
+})

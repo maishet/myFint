@@ -6,6 +6,7 @@ import {
   Code,
   EyeOff,
   FileText,
+  Gauge,
   Globe,
   HelpCircle,
   Lightbulb,
@@ -30,6 +31,7 @@ import { AppState, Linking, Platform, ScrollView, Share } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { View, XStack, YStack } from "tamagui";
 import { financeApi } from "../src/api/finance";
+import { useBudgets } from "../src/budgets/useBudgets";
 import { useAuth } from "../src/auth/AuthProvider";
 import { resolveDisplayName } from "../src/auth/displayName";
 import { changeAppLanguage, getAppLocale, type AppLanguage } from "../src/i18n";
@@ -108,6 +110,7 @@ export default function SettingsScreen() {
   const [signingOut, setSigningOut] = useState(false);
 
   const accountsQuery = useQuery({ queryKey: ["account-options"], queryFn: () => financeApi.listAccountOptions() });
+  const budgets = useBudgets();
   const categoriesQuery = useQuery({ queryKey: ["categories"], queryFn: () => financeApi.listCategories(), staleTime: 5 * 60_000 });
   const gmailQuery = useQuery({ queryKey: ["gmail-sources"], queryFn: financeApi.listGmailSources });
 
@@ -323,6 +326,15 @@ export default function SettingsScreen() {
             valueMono
             onPress={() => router.push("/categories")}
           />
+          {budgets.available ? (
+            <Item
+              icon={Gauge}
+              label={t("budgets.title")}
+              value={countLabel(budgets.query.data?.items.length)}
+              valueMono
+              onPress={() => router.push("/budgets")}
+            />
+          ) : null}
           {isComingSoon("gmail") ? (
             // Se ve, pero todavía no se puede usar.
             <Item

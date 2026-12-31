@@ -82,3 +82,15 @@ test('reports a schema mismatch to Sentry but still returns the raw data', async
   // El id se normaliza a :id para no filtrar datos ni inflar cardinalidad.
   expect(context.tags.endpoint).toBe('/api/accounts/:id')
 })
+
+test('accepts the budgets overview and flags an unknown status', async () => {
+  const item = { id: 'b1', categoryId: 'c1', category: 'Transporte', icon: null, currency: 'PEN', limitAmount: 200, spentAmount: 212, remainingAmount: -12, percent: 106, status: 'reached' }
+  const overview = { month: '2026-12', daysLeft: 14, items: [item] }
+  fetchMock.mockResolvedValueOnce(respond(overview))
+  expect(await financeApi.getBudgets()).toEqual(overview as never)
+  expect(captureMessage).not.toHaveBeenCalled()
+
+  fetchMock.mockResolvedValueOnce(respond({ ...overview, items: [{ ...item, status: 'other' }] }))
+  await financeApi.getBudgets()
+  expect(captureMessage).toHaveBeenCalledTimes(1)
+})

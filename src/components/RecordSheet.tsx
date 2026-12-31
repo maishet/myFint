@@ -1,11 +1,12 @@
 import { Platform } from "react-native";
-import { ArrowDown, ArrowLeftRight, ArrowUp, ChevronRight, Download, HelpCircle, Inbox, Mail, RefreshCw, Settings, Tag, Upload } from "@tamagui/lucide-icons-2";
+import { ArrowDown, ArrowLeftRight, ArrowUp, ChevronRight, Download, Gauge, HelpCircle, Inbox, Mail, RefreshCw, Settings, Tag, Upload } from "@tamagui/lucide-icons-2";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter, type Href } from "expo-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import Animated, { cancelAnimation, Easing, FadeIn, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from "react-native-reanimated";
 import { View, XStack, YStack, useTheme } from "tamagui";
+import { useCapabilities } from "../api/capabilities";
 import { financeApi } from "../api/finance";
 import { getAppLocale } from "../i18n";
 import { gmailSummary, syncAgo } from "../settings/logic";
@@ -158,6 +159,7 @@ export function MoreSheet({ open, onClose }: SheetProps) {
   const queryClient = useQueryClient();
   const notify = useNotify();
 
+  const { capabilities } = useCapabilities();
   const pendingQuery = useQuery({ queryKey: ["pending-movements", "summary"], queryFn: financeApi.getPendingMovementsSummary, enabled: open });
   const categoriesQuery = useQuery({ queryKey: ["categories"], queryFn: () => financeApi.listCategories(), enabled: open });
   const sourcesQuery = useQuery({ queryKey: ["gmail-sources"], queryFn: financeApi.listGmailSources, enabled: open });
@@ -248,6 +250,9 @@ export function MoreSheet({ open, onClose }: SheetProps) {
       onPress: gmailSoon ? () => explain("gmail") : () => go("/gmail-settings"),
       a11y: gmailSoon ? `${t("home.more.gmail")}. ${t("comingSoon.tapHint")}` : `${t("home.more.gmail")}. ${gmailStatus}`,
     });
+  }
+  if (capabilities.features.budgets) {
+    rows.push({ key: "budgets", icon: Gauge, label: t("budgets.title"), subtitle: t("budgets.moreHint"), trailing: <Aside />, onPress: () => go("/budgets") });
   }
   const exportSoon = isComingSoon("reportExport");
   rows.push(

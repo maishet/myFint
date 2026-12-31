@@ -23,6 +23,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { View, XStack, YStack, useTheme } from "tamagui";
+import { HomeBudgetsCard } from "../../src/budgets/HomeBudgetsCard";
 import { DataStateCard } from "../../src/components/DataStateCard";
 import { floatingTabBarHeight } from "../../src/components/FintTabBar";
 import { MoreSheet } from "../../src/components/RecordSheet";
@@ -239,14 +240,17 @@ export default function DashboardScreen() {
     ) : id === "transactions" ? (
       <RecentMovementsCard key="transactions" transactions={data.recentTransactions} rows={wide ? 6 : undefined} />
     ) : (
-      <SpendingCard
-        key="spending"
-        currency={data.currency}
-        series={home.spending}
-        categories={home.categories}
-        accountLabel={page?.label ?? t("home.accountsAll")}
-        loading={home.isSpendingLoading}
-      />
+      // Los presupuestos van con el gasto: "Personalizar inicio" los mueve y oculta juntos.
+      <YStack key="spending" gap={space[6]}>
+        <SpendingCard
+          currency={data.currency}
+          series={home.spending}
+          categories={home.categories}
+          accountLabel={page?.label ?? t("home.accountsAll")}
+          loading={home.isSpendingLoading}
+        />
+        <HomeBudgetsCard />
+      </YStack>
     );
 
   const customize = homeLayout.available ? (

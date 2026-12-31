@@ -110,6 +110,7 @@ export function attachNotificationResponseListener(router: Router) {
   if (!supportsWebPush()) return () => {}
   const open = (url: unknown) => {
     if (url === '/pending-movements') router.push('/pending-movements')
+    else if (url === '/budgets') router.push('/budgets')
     else if (typeof url === 'string' && url.startsWith('/debts')) router.push('/(tabs)/debts')
   }
   const handle = (event: MessageEvent) => {

@@ -173,6 +173,21 @@ const exactMessages: Record<string, Translations> = {
     en: 'Another category already uses that name.',
     pt: 'Já existe outra categoria com esse nome.',
   },
+  'Budget already exists': {
+    es: 'Ya tienes un presupuesto para esa categoría en esa moneda.',
+    en: 'You already have a budget for that category in that currency.',
+    pt: 'Você já tem um orçamento para essa categoria nessa moeda.',
+  },
+  'Budget not found': {
+    es: 'No encontramos ese presupuesto.',
+    en: 'Budget not found.',
+    pt: 'Não encontramos esse orçamento.',
+  },
+  'Budgets are disabled': {
+    es: 'Los presupuestos no están disponibles por ahora.',
+    en: "Budgets aren't available right now.",
+    pt: 'Os orçamentos não estão disponíveis no momento.',
+  },
   'Category not found': {
     es: 'No encontramos esa categoría.',
     en: 'Category not found.',
