@@ -222,7 +222,7 @@ export function MoreSheet({ open, onClose }: SheetProps) {
     ? t(gmail.state === "connected" ? "home.more.gmailConnected" : gmail.state === "reconnect" ? "home.more.gmailReconnect" : "home.more.gmailOff")
     : "";
 
-  const rows: { key: string; icon: typeof Download; label: string; subtitle?: string; trailing: ReactNode; onPress?: () => void; a11y?: string }[] = [];
+  const rows: { key: string; icon: typeof Download; label: string; subtitle?: string; /** Sin él, el chevron. */ trailing?: ReactNode; onPress?: () => void; a11y?: string }[] = [];
   if (pending > 0) {
     rows.push({
       key: "review",
@@ -252,7 +252,7 @@ export function MoreSheet({ open, onClose }: SheetProps) {
     });
   }
   if (capabilities.features.budgets) {
-    rows.push({ key: "budgets", icon: Gauge, label: t("budgets.title"), subtitle: t("budgets.moreHint"), trailing: <Aside />, onPress: () => go("/budgets") });
+    rows.push({ key: "budgets", icon: Gauge, label: t("budgets.title"), subtitle: t("budgets.moreHint"), onPress: () => go("/budgets") });
   }
   const exportSoon = isComingSoon("reportExport");
   rows.push(
@@ -261,12 +261,12 @@ export function MoreSheet({ open, onClose }: SheetProps) {
       icon: Download,
       label: t("home.more.export"),
       subtitle: t("home.more.exportHint"),
-      trailing: exportSoon ? <SoonBadge /> : <Aside />,
+      trailing: exportSoon ? <SoonBadge /> : undefined,
       onPress: exportSoon ? () => explain("reportExport") : () => go({ pathname: "/(tabs)/reports", params: { open: "export" } }),
       a11y: exportSoon ? `${t("home.more.export")}. ${t("comingSoon.tapHint")}` : undefined,
     },
-    { key: "settings", icon: Settings, label: t("home.more.settings"), trailing: <Aside />, onPress: () => go("/settings") },
-    { key: "help", icon: HelpCircle, label: t("home.more.help"), trailing: <Aside />, onPress: () => go("/support") },
+    { key: "settings", icon: Settings, label: t("home.more.settings"), onPress: () => go("/settings") },
+    { key: "help", icon: HelpCircle, label: t("home.more.help"), onPress: () => go("/support") },
   );
 
   const categoriesDetail = categoriesQuery.data ? t("home.more.categoriesCount", { count: categoriesQuery.data.length }) : "";
@@ -325,7 +325,8 @@ export function MoreSheet({ open, onClose }: SheetProps) {
                   ) : null}
                 </View>
               }
-              trailing={row.trailing}
+              trailing={row.trailing ?? <Aside />}
+              trailingInline={!row.trailing}
               onPress={row.onPress}
               accessibilityLabel={row.a11y}
             />

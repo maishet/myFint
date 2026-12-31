@@ -496,7 +496,7 @@ export default function AccountFormScreen() {
                             </FText>
                             {primary ? (
                               <View height={20} px={7} rounded={radius.pill} bg="$ink" items="center" justify="center">
-                                <FText
+                                <FText maxFontSizeMultiplier={1.3}
                                   variant="caption"
                                   color="$canvas"
                                   style={{
@@ -573,7 +573,7 @@ export default function AccountFormScreen() {
                       <PressableScale onPress={() => setSheet("second")} scaleTo={0.99} accessibilityRole="button">
                         <XStack height={44} items="center" justify="center" gap={8} borderTopWidth={1} borderColor="$line">
                           <Plus size={16} color="$ink" strokeWidth={2.2} />
-                          <FText variant="body-strong" style={{ fontSize: 14 }}>
+                          <FText maxFontSizeMultiplier={1.3} variant="body-strong" style={{ fontSize: 14 }}>
                             {t("accountForm.enableBalance")}
                           </FText>
                         </XStack>

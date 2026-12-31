@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { Button, type ButtonProps } from "tamagui";
-import { opacity, pressScale } from "../theme/tokens";
+import { COMPACT_FONT_SCALE, opacity, pressScale } from "../theme/tokens";
 import { haptics } from "./haptics";
 
 type FintButtonVariant = "solid" | "ink" | "outlined" | "soft" | "destructive" | "danger" | "ghost";
@@ -106,6 +106,8 @@ export function FintButton({
       fontFamily="$body"
       fontWeight="700"
       fontSize={FONT_SIZES[size]}
+      // El alto es fijo: con letra grande el texto crece hasta 1.3 y no se sale ni se parte.
+      maxFontSizeMultiplier={COMPACT_FONT_SCALE}
       hoverStyle={{
         bg: v.pressBg as ButtonProps["bg"],
         borderColor: v.border as ButtonProps["borderColor"],

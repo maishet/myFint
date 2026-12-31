@@ -196,7 +196,7 @@ export function OccurrencePaymentSheet({
                           <FText variant="body-strong" numberOfLines={1}>
                             {account.name}
                           </FText>
-                          <FText variant="caption" tone="inkFaint" numberOfLines={1}>
+                          <FText variant="caption" tone="inkFaint" numberOfLines={2}>
                             {[typeLabel, account.currency].filter(Boolean).join(" · ")}
                           </FText>
                         </YStack>

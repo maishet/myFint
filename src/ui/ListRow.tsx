@@ -12,6 +12,8 @@ export interface ListRowProps {
   subtitle?: string;
   /** Normalmente un `Amount`, un valor en `caption` o un chevron. */
   trailing?: ReactNode;
+  /** Lo de la derecha es solo un ícono (un check, un chevron): con letra grande se queda a la derecha en vez de bajar. */
+  trailingInline?: boolean;
   /** Filete `line` arriba, para filas apiladas en una lista o dentro de una tarjeta. */
   divider?: boolean;
   /**
@@ -30,7 +32,7 @@ export interface ListRowProps {
  * Desde `COMPACT_FONT_SCALE` el título y el subtítulo pueden partirse en varias
  * líneas y lo de la derecha baja debajo del detalle, para no cortar el monto.
  */
-export function ListRow({ leading, title, subtitle, trailing, divider, flush = false, onPress, onLongPress, accessibilityLabel }: ListRowProps) {
+export function ListRow({ leading, title, subtitle, trailing, trailingInline = false, divider, flush = false, onPress, onLongPress, accessibilityLabel }: ListRowProps) {
   const theme = useTheme();
   const { fontScale } = useWindowDimensions();
   const stacked = fontScale >= COMPACT_FONT_SCALE;
@@ -49,7 +51,7 @@ export function ListRow({ leading, title, subtitle, trailing, divider, flush = f
           {subtitle}
         </FText>
       ) : null}
-      {stacked && trailing ? <View self="flex-start" mt={2}>{trailing}</View> : null}
+      {stacked && !trailingInline && trailing ? <View self="flex-start" mt={2}>{trailing}</View> : null}
     </YStack>
   );
 
@@ -57,7 +59,7 @@ export function ListRow({ leading, title, subtitle, trailing, divider, flush = f
     <XStack items={stacked ? "flex-start" : "center"} gap={space[3]} px={flush ? 0 : space[4]} py={space[3]}>
       {leading}
       {text}
-      {!stacked && trailing ? <View shrink={0}>{trailing}</View> : null}
+      {(!stacked || trailingInline) && trailing ? <View shrink={0}>{trailing}</View> : null}
     </XStack>
   );
 

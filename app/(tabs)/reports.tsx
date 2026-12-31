@@ -432,7 +432,7 @@ export default function ReportsScreen() {
         >
           <XStack height={32} px={12} gap={6} items="center" rounded={radius.pill} bg="$surface">
             <RotateCcw size={14} color="$ink" strokeWidth={2.2} />
-            <FText variant="label" tone="ink" numberOfLines={1} style={{ fontSize: 13, fontFamily: fontFace.sans[600] }}>
+            <FText maxFontSizeMultiplier={1.3} variant="label" tone="ink" numberOfLines={1} style={{ fontSize: 13, fontFamily: fontFace.sans[600] }}>
               {t(`reportsTab.backToCurrent.${kind}`)}
             </FText>
           </XStack>
@@ -670,6 +670,7 @@ export default function ReportsScreen() {
             divider={i > 0}
             title={a.name}
             subtitle={a.currency || undefined}
+            trailingInline
             trailing={a.id === accountId ? <Check size={18} color="$ink" strokeWidth={2.4} /> : undefined}
             onPress={() => {
               setAccountId(a.id);
@@ -687,6 +688,7 @@ export default function ReportsScreen() {
             key={c}
             divider={i > 0}
             title={c}
+            trailingInline
             trailing={c === selectedCurrency ? <Check size={18} color="$ink" strokeWidth={2.4} /> : undefined}
             onPress={() => {
               setCurrency(c);

@@ -186,6 +186,7 @@ export default function CategoriesScreen() {
               <SheetTextInput
                 value={query}
                 onChangeText={setQuery}
+                maxFontSizeMultiplier={1.3}
                 placeholder={t("movementForm.categorySheet.search")}
                 accessibilityLabel={t("movementForm.categorySheet.search")}
                 returnKeyType="search"

@@ -1,14 +1,17 @@
 import { useRef, type ReactNode } from "react";
-import { Pressable } from "react-native";
+import { Pressable, useWindowDimensions } from "react-native";
 import ReanimatedSwipeable, { type SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
 import type { SharedValue } from "react-native-reanimated";
-import { XStack, YStack, type ColorTokens } from "tamagui";
+import { View, XStack, YStack, type ColorTokens } from "tamagui";
+import { COMPACT_FONT_SCALE } from "../theme/tokens";
 import { fontFace } from "../theme/typography";
 import { FText } from "./FText";
 import { haptics } from "./haptics";
 
 /** Cada acción revelada mide 78px. */
 const ACTION_W = 78;
+/** Con letra grande la etiqueta no entra en 78px: queda solo el ícono, un poco más grande. */
+const LARGE_ICON = 1.35;
 /** Cuánto más allá de las acciones hay que deslizar para ejecutar la de la derecha. */
 const LONG_SWIPE = 56;
 /** En `immediate`, cuánto hay que deslizar para que al soltar se ejecute la acción. */
@@ -67,6 +70,8 @@ export function SwipeActions({
   immediate?: boolean;
   children: ReactNode;
 }) {
+  // El nombre lo sigue diciendo el lector de pantalla (`accessibilityLabel`).
+  const iconOnly = useWindowDimensions().fontScale >= COMPACT_FONT_SCALE;
   const swipe = useRef<SwipeableMethods>(null);
   const translation = useRef<SharedValue<number> | null>(null);
   const actionsWidth = actions.length * ACTION_W;
@@ -91,10 +96,12 @@ export function SwipeActions({
             }}
           >
             <YStack flex={1} items="center" justify="center" gap={4} bg={toneBg[a.tone]}>
-              {a.icon}
-              <FText variant="caption" color={toneInk[a.tone] as ColorTokens} style={{ fontFamily: fontFace.sans[600] }}>
-                {a.label}
-              </FText>
+              {iconOnly ? <View scale={LARGE_ICON}>{a.icon}</View> : a.icon}
+              {iconOnly ? null : (
+                <FText variant="caption" color={toneInk[a.tone] as ColorTokens} style={{ fontFamily: fontFace.sans[600] }}>
+                  {a.label}
+                </FText>
+              )}
             </YStack>
           </Pressable>
         ))}

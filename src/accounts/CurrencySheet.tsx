@@ -20,7 +20,7 @@ export function useCurrencyName() {
 export function CurrencyCode({ code }: { code: string }) {
   return (
     <View width={40} height={28} rounded={radius.sm} bg="$surfaceSunken" items="center" justify="center">
-      <FText variant="caption" tone="inkMuted" style={{ fontFamily: fontFace.mono[500], fontSize: 12 }}>
+      <FText maxFontSizeMultiplier={1.3} variant="caption" tone="inkMuted" style={{ fontFamily: fontFace.mono[500], fontSize: 12 }}>
         {code}
       </FText>
     </View>
@@ -63,7 +63,8 @@ export function CurrencySheet({ open, onClose, title, value, exclude = [], onSel
             <SheetTextInput
               value={query}
               onChangeText={setQuery}
-              placeholder={t("accountForm.searchCurrency")}
+              maxFontSizeMultiplier={1.3}
+                placeholder={t("accountForm.searchCurrency")}
               autoCorrect={false}
               onFocus={() => setFocused(true)}
               onBlur={() => setFocused(false)}
@@ -83,6 +84,7 @@ export function CurrencySheet({ open, onClose, title, value, exclude = [], onSel
             divider={i > 0}
             leading={<CurrencyCode code={option.code} />}
             title={option.name}
+            trailingInline
             trailing={option.code === value ? <Check size={18} color="$ink" strokeWidth={2.4} /> : undefined}
             onPress={() => {
               haptics.select();

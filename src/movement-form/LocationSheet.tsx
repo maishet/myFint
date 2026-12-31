@@ -273,6 +273,7 @@ export function LocationSheet({ open, onClose, value, suggestion, context, onSav
                   search.setSearchFailed(false);
                 }}
                 onSubmitEditing={() => void runSearch()}
+                maxFontSizeMultiplier={1.3}
                 placeholder={t("movementForm.locationSheet.search")}
                 returnKeyType="search"
                 accessibilityLabel={t("movementForm.locationSheet.search")}
@@ -377,7 +378,7 @@ export function LocationSheet({ open, onClose, value, suggestion, context, onSav
                     </Animated.View>
                   </View>
                   <XStack position="absolute" b={MAP_FOOTER} l={12} height={28} px={12} items="center" rounded={999} bg="$glass" borderWidth={1} borderColor="$glassLine" pointerEvents="none">
-                    <FText variant="caption" style={{ fontFamily: fontFace.sans[500] }}>
+                    <FText maxFontSizeMultiplier={1.3} variant="caption" style={{ fontFamily: fontFace.sans[500] }}>
                       {t("movementForm.locationSheet.hint")}
                     </FText>
                   </XStack>
@@ -619,10 +620,10 @@ function GlassButton({ label, onPress, style, children }: { label: string; onPre
 function MetaPill({ label, value }: { label: string; value?: string }) {
   return (
     <XStack height={26} px={9} gap={5} items="center" rounded={999} bg="$surfaceSunken" shrink={0}>
-      <FText tone="inkMuted" numberOfLines={1} style={{ fontFamily: fontFace.sans[500], fontSize: 11.5, lineHeight: 15 }}>
+      <FText maxFontSizeMultiplier={1.3} tone="inkMuted" numberOfLines={1} style={{ fontFamily: fontFace.sans[500], fontSize: 11.5, lineHeight: 15 }}>
         {label}
       </FText>
-      {value ? <FText style={{ fontFamily: fontFace.mono[500], fontSize: 11.5, lineHeight: 15 }}>{value}</FText> : null}
+      {value ? <FText maxFontSizeMultiplier={1.3} style={{ fontFamily: fontFace.mono[500], fontSize: 11.5, lineHeight: 15 }}>{value}</FText> : null}
     </XStack>
   );
 }

@@ -1,7 +1,7 @@
 import { Check, Grid2x2, Plus, Search, X } from "@tamagui/lucide-icons-2";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable } from "react-native";
+import { Pressable, useWindowDimensions } from "react-native";
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
 import { Text, View, XStack, YStack, useTheme } from "tamagui";
 import type { Category } from "../api/types";
@@ -10,7 +10,7 @@ import { getCategoryLabel } from "../finance/categoryLabels";
 import { categoryTint } from "../finance/categoryTint";
 import { useCategoryHue } from "../finance/emojiHue";
 import { useThemeMode } from "../theme/ThemeMode";
-import { compactBlockMaxWidth, motion } from "../theme/tokens";
+import { COMPACT_FONT_SCALE, compactBlockMaxWidth, motion } from "../theme/tokens";
 import { fontFace } from "../theme/typography";
 import { FintSheet, FText, SheetField, SheetTextInput } from "../ui";
 import { MONOGRAM_RADIUS } from "../ui/Monogram";
@@ -27,6 +27,11 @@ const SKELETON_TILES = 20;
 /** El disco de la hoja y el del formulario (cinco en una fila). */
 const SHEET_DISC = 54;
 const COMPACT_DISC = 50;
+
+/** Cuatro por fila en la hoja; con letra grande, tres, para que los nombres entren sin abreviarse. */
+function useSheetTileWidth() {
+  return useWindowDimensions().fontScale >= COMPACT_FONT_SCALE ? ("33.33%" as const) : ("25%" as const);
+}
 
 export interface CategorySheetProps {
   open: boolean;
@@ -130,6 +135,7 @@ export function CategorySheet({ open, onClose, type, categories, frequent, value
               <SheetTextInput
                 value={query}
                 onChangeText={setQuery}
+                maxFontSizeMultiplier={1.3}
                 placeholder={t("movementForm.categorySheet.search")}
                 returnKeyType="search"
                 accessibilityLabel={t("movementForm.categorySheet.search")}
@@ -194,12 +200,13 @@ export function CategorySheet({ open, onClose, type, categories, frequent, value
 
 /** Discos de la grilla mientras la hoja sube: el mismo tamaño que `CategoryTile`, para que nada salte al llegar. */
 function TileSkeletons({ count }: { count: number }) {
+  const tileWidth = useSheetTileWidth();
   return Array.from({ length: count }, (_, i) => (
     <View
       key={i}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={{ width: "25%", alignItems: "center", gap: 6, paddingVertical: 8, paddingHorizontal: 2 }}
+      style={{ width: tileWidth, alignItems: "center", gap: 6, paddingVertical: 8, paddingHorizontal: 2 }}
     >
       {/* En oscuro `surfaceSunken` casi no se distingue de la hoja: el disco lleva el filete `line`, como `SheetField`. */}
       <View width={SHEET_DISC} height={SHEET_DISC} rounded={999} bg="$surfaceSunken" borderWidth={1} borderColor="$line" />
@@ -268,13 +275,14 @@ export function CategoryTile({
 
   const initial = label.trim().charAt(0).toUpperCase() || "·";
   const DISC = compact ? COMPACT_DISC : SHEET_DISC;
+  const tileWidth = useSheetTileWidth();
   const hasEmoji = Boolean(category.icon?.trim());
   const hue = useCategoryHue(hasEmoji ? category.icon : null, category.name);
   const radius = Math.round(DISC * MONOGRAM_RADIUS);
 
   return (
     <Pressable
-      style={{ width: compact ? "20%" : "25%", alignItems: "center", gap: 6, paddingVertical: compact ? 4 : 8, paddingHorizontal: 2 }}
+      style={{ width: compact ? "20%" : tileWidth, alignItems: "center", gap: 6, paddingVertical: compact ? 4 : 8, paddingHorizontal: 2 }}
       onPress={onPress}
       onLongPress={onLongPress}
       // Elegir categoría es una opción única: "radio" con "marcado", dentro de un `radiogroup` (la grilla o la fila del formulario).
@@ -326,6 +334,7 @@ export function CategoryTile({
         variant="caption"
         tone={selected ? "ink" : "inkMuted"}
         numberOfLines={1}
+        maxFontSizeMultiplier={COMPACT_FONT_SCALE}
         style={[
           { maxWidth: "100%", letterSpacing: compact ? -0.2 : -0.1, lineHeight: compact ? 14 : 15 },
           compact ? { fontSize: 11 } : null,
@@ -341,9 +350,10 @@ export function CategoryTile({
 /** "Nueva" en la hoja (cuadro `surface` con el más en tinta) o "Todas" en el formulario (`compact`, cuadro hundido con la cuadrícula). */
 export function NewTile({ label, onPress, compact = false }: { label: string; onPress: () => void; compact?: boolean }) {
   const DISC = compact ? COMPACT_DISC : SHEET_DISC;
+  const tileWidth = useSheetTileWidth();
   return (
     <Pressable
-      style={{ width: compact ? "20%" : "25%", alignItems: "center", gap: 6, paddingVertical: compact ? 4 : 8, paddingHorizontal: 2 }}
+      style={{ width: compact ? "20%" : tileWidth, alignItems: "center", gap: 6, paddingVertical: compact ? 4 : 8, paddingHorizontal: 2 }}
       onPress={() => {
         haptics.tap();
         onPress();
@@ -361,6 +371,7 @@ export function NewTile({ label, onPress, compact = false }: { label: string; on
       <FText
         variant="caption"
         tone={compact ? "inkMuted" : "ink"}
+        maxFontSizeMultiplier={COMPACT_FONT_SCALE}
         style={compact ? { fontSize: 11, lineHeight: 14 } : { fontFamily: fontFace.sans[600], lineHeight: 15 }}
       >
         {label}

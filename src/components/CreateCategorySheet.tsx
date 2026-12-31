@@ -145,9 +145,9 @@ export function CreateCategorySheet({ initialType, category, onCreated, onUpdate
           {isEditing ? (
             <XStack items="center" gap={8} height={40} px={14} rounded={radius.pill} bg="$surfaceSunken">
               <Lock size={14} color="$inkMuted" strokeWidth={2} />
-              <FText variant="label" tone="inkMuted" numberOfLines={1}>
+              <FText maxFontSizeMultiplier={1.3} variant="label" tone="inkMuted" numberOfLines={1}>
                 {t("categorySheet.lockedType")}{" "}
-                <FText variant="label" style={{ fontFamily: fontFace.sans[600] }}>
+                <FText maxFontSizeMultiplier={1.3} variant="label" style={{ fontFamily: fontFace.sans[600] }}>
                   {typeLabel}
                 </FText>{" "}
                 {t("categorySheet.lockedNote")}
