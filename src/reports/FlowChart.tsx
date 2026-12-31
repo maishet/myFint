@@ -112,7 +112,7 @@ export function FlowChart({ columns, currency, initialIndex }: { columns: readon
         </XStack>
       ) : null}
 
-      <GestureDetector gesture={Gesture.Exclusive(pan, tap)}>
+      <GestureDetector gesture={Gesture.Exclusive(pan, tap)} touchAction="pan-y">
         <RNView
           onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}
           style={{ height: LENS_H + 8 + LABEL_H + 6, marginTop: 12 }}
