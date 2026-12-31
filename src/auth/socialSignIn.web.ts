@@ -11,7 +11,11 @@ interface AuthResult {
 export async function signInWithGoogle(): Promise<AuthResult> {
   const { error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
-    options: { redirectTo: `${window.location.origin}/auth/callback` },
+    options: {
+      redirectTo: `${window.location.origin}/auth/callback`,
+      // Cerrar sesión no cierra la de Google en el navegador: sin esto entraría con la misma cuenta sin preguntar.
+      queryParams: { prompt: 'select_account' },
+    },
   })
   return { error }
 }
