@@ -24,6 +24,7 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { View, XStack, YStack, useTheme } from "tamagui";
 import { HomeBudgetsCard } from "../../src/budgets/HomeBudgetsCard";
+import { useBudgets } from "../../src/budgets/useBudgets";
 import { DataStateCard } from "../../src/components/DataStateCard";
 import { floatingTabBarHeight } from "../../src/components/FintTabBar";
 import { MoreSheet } from "../../src/components/RecordSheet";
@@ -73,6 +74,8 @@ function rubberBand(distance: number) {
  * ¿tengo algo que hacer? (los avisos) y ¿cómo voy este mes y en qué se me va?
  * (movimientos y gasto del mes). Todo el análisis vive en Reportes.
  */
+const inLeftColumn = (id: HomeSectionId) => id === "spending" || id === "budgets";
+
 export default function DashboardScreen() {
   const { t } = useTranslation();
   const router = useRouter();
@@ -83,6 +86,7 @@ export default function DashboardScreen() {
   const [moreOpen, setMoreOpen] = useState(false);
   const [customizeOpen, setCustomizeOpen] = useState(false);
   const homeLayout = useHomeLayout();
+  const { available: budgetsAvailable } = useBudgets();
   const { desktop, wide } = useDesktop();
 
   // Primero se resuelve la cuenta mirada en el hero; con ella se filtra el gasto del mes.
@@ -230,6 +234,8 @@ export default function DashboardScreen() {
   }));
 
   const sections = homeLayout.layout.sections.filter((section) => section.visible);
+  // Sin presupuestos en el servidor no se ofrecen en "Personalizar inicio"; al guardar, la API conserva su lugar.
+  const customizable = budgetsAvailable ? homeLayout.layout : { sections: homeLayout.layout.sections.filter((s) => s.id !== "budgets") };
 
   const renderSection = (id: HomeSectionId, data: DashboardOverview) =>
     id === "attention" ? (
@@ -242,18 +248,17 @@ export default function DashboardScreen() {
       />
     ) : id === "transactions" ? (
       <RecentMovementsCard key="transactions" transactions={data.recentTransactions} rows={wide ? 6 : undefined} />
+    ) : id === "spending" ? (
+      <SpendingCard
+        key="spending"
+        currency={data.currency}
+        series={home.spending}
+        categories={home.categories}
+        accountLabel={page?.label ?? t("home.accountsAll")}
+        loading={home.isSpendingLoading}
+      />
     ) : (
-      // Los presupuestos van con el gasto: "Personalizar inicio" los mueve y oculta juntos.
-      <YStack key="spending" gap={space[6]}>
-        <SpendingCard
-          currency={data.currency}
-          series={home.spending}
-          categories={home.categories}
-          accountLabel={page?.label ?? t("home.accountsAll")}
-          loading={home.isSpendingLoading}
-        />
-        <HomeBudgetsCard />
-      </YStack>
+      <HomeBudgetsCard key="budgets" />
     );
 
   const customize = homeLayout.available ? (
@@ -270,7 +275,7 @@ export default function DashboardScreen() {
 
   const needsSetup = overview && (overview.accountCount === 0 || overview.recentTransactions.length === 0);
 
-  // Con las dos columnas, el gasto del mes va debajo del saldo y lo demás a la derecha.
+  // Con las dos columnas, el gasto del mes y los presupuestos van debajo del saldo y lo demás a la derecha.
   const split = Boolean(wide && overview && !needsSetup && !home.isLoading && !home.error);
 
   const hero = (
@@ -312,7 +317,7 @@ export default function DashboardScreen() {
       ) : overview ? (
         <>
           {/* En el orden de "Personalizar inicio"; las ocultas no salen. */}
-          {sections.filter((s) => !split || s.id !== "spending").map((s) => renderSection(s.id, overview))}
+          {sections.filter((s) => !split || !inLeftColumn(s.id)).map((s) => renderSection(s.id, overview))}
           {customize}
         </>
       ) : null}
@@ -339,7 +344,7 @@ export default function DashboardScreen() {
               <View width="100%" maxW={wide ? 1180 : 720} self="center" flexDirection={wide ? "row" : "column"} pt={space[4]}>
                 <YStack flex={wide ? 1.2 : undefined} minW={0}>
                   {hero}
-                  {split && overview ? <YStack pt={space[6]}>{sections.filter((s) => s.id === "spending").map((s) => renderSection(s.id, overview))}</YStack> : null}
+                  {split && overview ? <YStack pt={space[6]} gap={space[6]}>{sections.filter((s) => inLeftColumn(s.id)).map((s) => renderSection(s.id, overview))}</YStack> : null}
                 </YStack>
                 {body}
               </View>
@@ -396,7 +401,7 @@ export default function DashboardScreen() {
 
       <MoreSheet open={moreOpen} onClose={() => setMoreOpen(false)} />
       {homeLayout.available ? (
-        <HomeLayoutSheet open={customizeOpen} onClose={() => setCustomizeOpen(false)} layout={homeLayout.layout} onChange={(next) => void homeLayout.save(next)} />
+        <HomeLayoutSheet open={customizeOpen} onClose={() => setCustomizeOpen(false)} layout={customizable} onChange={(next) => void homeLayout.save(next)} />
       ) : null}
     </View>
   );

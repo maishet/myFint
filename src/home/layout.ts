@@ -1,11 +1,14 @@
 /** Las secciones del Inicio que se pueden ordenar y ocultar en "Personalizar inicio". El hero no está: es fijo. */
-export const HOME_SECTIONS = ["attention", "transactions", "spending"] as const;
+export const HOME_SECTIONS = ["attention", "transactions", "spending", "budgets"] as const;
 export type HomeSectionId = (typeof HOME_SECTIONS)[number];
 export type HomeLayout = { sections: Array<{ id: HomeSectionId; visible: boolean }> };
 
 export const DEFAULT_HOME_LAYOUT: HomeLayout = { sections: HOME_SECTIONS.map((id) => ({ id, visible: true })) };
 
-/** Lo que llegue, completado: cada sección una vez; la que falte va al final y visible; lo desconocido se descarta. */
+/**
+ * Lo que llegue, completado: cada sección una vez; la que falte va al final y visible; lo desconocido se descarta.
+ * Si faltan los presupuestos, van debajo del gasto y solo se ven si el gasto se ve.
+ */
 export function normalizeHomeLayout(value: unknown): HomeLayout {
   const raw = (value as { sections?: unknown } | null | undefined)?.sections;
   if (!Array.isArray(raw)) return DEFAULT_HOME_LAYOUT;
@@ -17,7 +20,11 @@ export function normalizeHomeLayout(value: unknown): HomeLayout {
     seen.add(id as HomeSectionId);
     sections.push({ id: id as HomeSectionId, visible: (item as { visible?: unknown }).visible !== false });
   }
-  for (const id of HOME_SECTIONS) if (!seen.has(id)) sections.push({ id, visible: true });
+  for (const id of HOME_SECTIONS) if (!seen.has(id) && id !== "budgets") sections.push({ id, visible: true });
+  if (!seen.has("budgets")) {
+    const spending = sections.findIndex((s) => s.id === "spending");
+    sections.splice(spending + 1, 0, { id: "budgets", visible: sections[spending]!.visible });
+  }
   return { sections };
 }
 

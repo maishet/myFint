@@ -2,6 +2,7 @@ import {
   ArrowLeftRight,
   Bell,
   ChartPie,
+  Gauge,
   GripVertical,
 } from "@tamagui/lucide-icons-2";
 import { useEffect, type ReactNode } from "react";
@@ -34,6 +35,7 @@ const ICONS: Record<HomeSectionId, ReactNode> = {
     <ArrowLeftRight size={18} color="$inkMuted" strokeWidth={1.9} />
   ),
   spending: <ChartPie size={18} color="$inkMuted" strokeWidth={1.9} />,
+  budgets: <Gauge size={18} color="$inkMuted" strokeWidth={1.9} />,
 };
 
 type Props = {
@@ -44,7 +46,7 @@ type Props = {
 };
 
 /**
- * "Personalizar inicio": las tres secciones en una lista que se reordena arrastrando del agarre, cada una con su
+ * "Personalizar inicio": las secciones en una lista que se reordena arrastrando del agarre, cada una con su
  * interruptor. El hero no está: no se mueve ni se oculta. Cada cambio se guarda al soltar o al tocar el interruptor.
  * Sin arrastre para cerrar la hoja, para que no compita con el de las filas.
  */
