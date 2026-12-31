@@ -56,3 +56,14 @@ export function budgetA11y(budget: Budget, t: TFunction, money: ((amount: number
   const limit = money(budget.limitAmount, budget.currency);
   return `${head}. ${status.template.replace("{amount}", money(status.amount, budget.currency))}. ${t("budgets.spentOf", { spent, limit })}`;
 }
+
+/**
+ * El aviso que ya se alcanzó con este límite: al guardar, el servidor lo da por visto y solo avisa los siguientes.
+ * Mismo cálculo que el servidor (en céntimos y redondeando hacia abajo).
+ */
+export function reachedAlert(spent: number, limit: number): { level: 80 | 100; percent: number } | null {
+  if (!(limit > 0)) return null;
+  const percent = Math.floor((cents(spent) * 100) / cents(limit));
+  if (percent < 80) return null;
+  return { level: percent >= 100 ? 100 : 80, percent };
+}

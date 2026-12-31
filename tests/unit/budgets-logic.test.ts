@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, test } from 'bun:test'
 import i18next, { type TFunction } from 'i18next'
 import type { Budget } from '../../src/api/types'
-import { budgetA11y, budgetCurrencies, budgetsOfCategory, budgetTotals, splitTemplate, topBudgets } from '../../src/budgets/logic'
+import { budgetA11y, budgetCurrencies, budgetsOfCategory, budgetTotals, reachedAlert, splitTemplate, topBudgets } from '../../src/budgets/logic'
 import { budgetsTranslations } from '../../src/i18n/budgets'
 
 const budget = (category: string, spentAmount: number, limitAmount: number, currency = 'PEN'): Budget => {
@@ -103,5 +103,24 @@ describe('lo que dice el lector de pantalla', () => {
       expect(label).toContain(item.category)
       expect(label).not.toMatch(/\d\.\d|S\//)
     }
+  })
+})
+
+describe('reachedAlert', () => {
+  test('por debajo del 80 % no hay nada que aclarar', () => {
+    expect(reachedAlert(79.99, 100)).toBeNull()
+    expect(reachedAlert(0, 50)).toBeNull()
+  })
+
+  test('desde el 80 % y desde el 100 %, con el porcentaje redondeado hacia abajo', () => {
+    expect(reachedAlert(40, 50)).toEqual({ level: 80, percent: 80 })
+    expect(reachedAlert(829.9, 1000)).toEqual({ level: 80, percent: 82 })
+    expect(reachedAlert(50, 50)).toEqual({ level: 100, percent: 100 })
+    expect(reachedAlert(75, 50)).toEqual({ level: 100, percent: 150 })
+  })
+
+  test('sin un límite válido no dice nada', () => {
+    expect(reachedAlert(10, 0)).toBeNull()
+    expect(reachedAlert(10, Number.NaN)).toBeNull()
   })
 })

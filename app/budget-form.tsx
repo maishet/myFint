@@ -12,7 +12,7 @@ import { financeApi } from "../src/api/finance";
 import { AmountText } from "../src/budgets/AmountText";
 import { BudgetPercent, BudgetProgress } from "../src/budgets/BudgetRow";
 import { DeleteBudgetSheet } from "../src/budgets/DeleteBudgetSheet";
-import { budgetsOfCategory } from "../src/budgets/logic";
+import { budgetsOfCategory, reachedAlert } from "../src/budgets/logic";
 import { useBudgets, useMonthSpent } from "../src/budgets/useBudgets";
 import { DataStateCard } from "../src/components/DataStateCard";
 import { ErrorText, LinkRow } from "../src/components/FormRows";
@@ -94,6 +94,10 @@ export default function BudgetFormScreen() {
 
   const isDirty = !saved && (isEditing ? Boolean(budget) && parseDecimalInput(amount) !== budget!.limitAmount : amount !== "" || categoryName !== "");
   const guard = useUnsavedChangesGuard(isDirty);
+
+  // Solo al crear o al cambiar el límite: es cuando guardar da por vistos los niveles ya alcanzados.
+  const monthSpent = budget ? budget.spentAmount : spent;
+  const reached = monthSpent !== null && (!isEditing || isDirty) ? reachedAlert(monthSpent, parseDecimalInput(amount) ?? 0) : null;
 
   const validation = useSubmitValidation<"limitAmount" | "categoryId">();
   const amountMessage = getValidationMessage(t, i18n.resolvedLanguage, "amount");
@@ -278,7 +282,7 @@ export default function BudgetFormScreen() {
               <XStack items="center" gap={10} mt={10} px={14} py={12} rounded={16} bg="$surface">
                 <Bell size={16} color="$ink" strokeWidth={2} />
                 <FText variant="caption" tone="inkMuted" style={{ flex: 1, fontSize: 13, lineHeight: 18 }}>
-                  {t("budgets.hint")}
+                  {reached ? t(reached.level === 100 ? "budgets.hintReached" : "budgets.hintNear", { percent: reached.percent }) : t("budgets.hint")}
                 </FText>
               </XStack>
 
