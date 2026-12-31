@@ -20,7 +20,8 @@ import { getAppLocale } from "../src/i18n";
 import { COMPACT_FONT_SCALE, space } from "../src/theme/tokens";
 import { fontFace } from "../src/theme/typography";
 import { useScreenStatusBar } from "../src/theme/useScreenStatusBar";
-import { Amount, CurrencySwitch, FintButton, FintLottie, FText, IconButton, SectionHeader, Ticket, TicketBar, TicketFigure } from "../src/ui";
+import { Amount, CurrencySwitch, FintButton, FText, IconButton, SectionHeader, Ticket, TicketBar, TicketFigure } from "../src/ui";
+import { BrandSymbol } from "../src/ui/BrandSymbol";
 
 const SHEET_UNMOUNT_MS = 600;
 
@@ -113,7 +114,7 @@ export default function BudgetsScreen() {
           </View>
         ) : all.length === 0 ? (
           <YStack items="center" gap={space[3]} px={space[6]} pt={space[8]}>
-            <FintLottie name="coin-stack" size={76} loop="breathe" />
+            <BrandSymbol size={76} tile />
             <FText variant="heading" style={{ textAlign: "center" }}>
               {t("budgets.emptyTitle")}
             </FText>

@@ -1,4 +1,5 @@
 import { readFile, writeFile } from 'node:fs/promises'
+import './patch-flash-list.mjs'
 
 // Parches sobre @tamagui/sheet (2.7.7). Cada sustitucion es idempotente: se salta si su `marker` ya esta en el
 // archivo, para que el script sobreviva a reinstalaciones y a upgrades parciales de la libreria.

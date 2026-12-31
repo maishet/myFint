@@ -176,7 +176,7 @@ export default function ImportTransactionsScreen() {
                   tone: "success",
                   title: t("importTask.done", { count: result.created }),
                   detail,
-                  primary: { label: t("importTask.view"), onPress: () => router.replace("/(tabs)/movements") },
+                  primary: { label: t("importTask.view"), onPress: () => router.dismissTo("/(tabs)/movements") },
                   secondary: { label: t("importTask.finish"), onPress: () => router.back() },
                 }
               : null

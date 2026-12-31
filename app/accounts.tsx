@@ -23,7 +23,6 @@ import {
   CurrencySwitch,
   FintButton,
   FintConfirmDialog,
-  FintLottie,
   FText,
   IconButton,
   RowAmount,
@@ -31,6 +30,7 @@ import {
   TicketBar,
   TicketFigure,
 } from "../src/ui";
+import { BrandSymbol } from "../src/ui/BrandSymbol";
 import { useNotify } from "../src/ui/notify";
 import { SwipeActions, type SwipeAction } from "../src/ui/SwipeActions";
 
@@ -166,7 +166,7 @@ export default function AccountsScreen() {
           <ListSkeleton />
         ) : overview && accounts.length === 0 ? (
           <YStack items="center" gap={space[3]} px={space[6]} pt={space[8]}>
-            <FintLottie name="coin-stack" size={76} loop="breathe" />
+            <BrandSymbol size={76} tile />
             <FText style={{ ...SECTION_TITLE, textAlign: "center" }}>
               {t("accountsScreen.emptyTitle")}
             </FText>

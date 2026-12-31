@@ -9,10 +9,11 @@ import { View, XStack, YStack } from "tamagui";
 import { z } from "zod";
 import { CurrencySheet } from "../src/accounts/CurrencySheet";
 import { financeApi } from "../src/api/finance";
+import { AmountText } from "../src/budgets/AmountText";
 import { BudgetPercent, BudgetProgress } from "../src/budgets/BudgetRow";
 import { DeleteBudgetSheet } from "../src/budgets/DeleteBudgetSheet";
 import { budgetsOfCategory } from "../src/budgets/logic";
-import { useBudgets } from "../src/budgets/useBudgets";
+import { useBudgets, useMonthSpent } from "../src/budgets/useBudgets";
 import { DataStateCard } from "../src/components/DataStateCard";
 import { ErrorText, LinkRow } from "../src/components/FormRows";
 import { SkeletonGroup } from "../src/components/Skeleton";
@@ -67,6 +68,8 @@ export default function BudgetFormScreen() {
   const [footerHeight, setFooterHeight] = useState(0);
   const currency = budget?.currency ?? pickedCurrency ?? optionsQuery.data?.baseCurrency ?? "PEN";
   const category = categories.find((item) => item.name === categoryName);
+  const spentIn = useMonthSpent(currency, !isEditing && Boolean(budget ?? pickedCurrency ?? optionsQuery.data));
+  const spent = categoryName && spentIn ? spentIn(categoryName) : null;
   // La hoja muestra todas: ocultar las que ya tienen presupuesto llevaba a crearlas de nuevo.
   const taken = !isEditing && !saved && budgetsOfCategory(items, category?.id, currency).length > 0;
 
@@ -223,8 +226,9 @@ export default function BudgetFormScreen() {
                     divider
                     icon={<List size={20} color="$inkMuted" strokeWidth={2} />}
                     label={t("budgets.viewMovements")}
-                    // Movimientos busca por el nombre de la categoría, igual que el Inicio y Reportes.
-                    onPress={() => router.navigate({ pathname: "/(tabs)/movements", params: { q: budget.category, qt: String(Date.now()) } })}
+                    // Movimientos busca por el nombre de la categoría, igual que el Inicio y Reportes. `dismissTo` vuelve a las
+                    // pestañas que ya están debajo; `navigate` apilaría otra copia de todas.
+                    onPress={() => router.dismissTo({ pathname: "/(tabs)/movements", params: { q: budget.category, qt: String(Date.now()) } })}
                   />
                   <YStack py={16} gap={8} borderTopWidth={1} borderColor="$line">
                     <XStack justify="space-between" items="center">
@@ -247,6 +251,21 @@ export default function BudgetFormScreen() {
                     invalid={taken || Boolean(validation.errors.categoryId)}
                     onPress={() => setSheet("category")}
                   />
+                  {/* Lo que ya lleva, para saber qué límite poner. */}
+                  {spent !== null ? (
+                    <XStack justify="space-between" items="center" gap={space[3]} py={16} borderTopWidth={1} borderColor="$line">
+                      <FText style={{ fontFamily: fontFace.display[700], fontSize: 15, lineHeight: 20 }}>{t("budgets.thisMonth")}</FText>
+                      <View shrink={1} accessibilityLiveRegion="polite">
+                        <AmountText
+                          template={t(spent > 0 ? "budgets.spentSoFar" : "budgets.nothingSpent", { amount: "{amount}" })}
+                          amounts={{ amount: spent }}
+                          currency={currency}
+                          tone={spent > 0 ? "ink" : "inkMuted"}
+                          style={{ fontFamily: fontFace.sans[spent > 0 ? 600 : 400], fontSize: 14, lineHeight: 20 }}
+                        />
+                      </View>
+                    </XStack>
+                  ) : null}
                   {taken ? (
                     <View accessibilityLiveRegion="polite">
                       <ErrorText>{t("budgets.categoryTaken", { category: getCategoryLabel(categoryName, t), currency })}</ErrorText>
@@ -296,6 +315,7 @@ export default function BudgetFormScreen() {
           categories={categories}
           frequent={[]}
           value={categoryName}
+          spent={spentIn ? { of: spentIn, currency } : undefined}
           onSelect={(name) => {
             setCategoryName(name);
             validation.clearError("categoryId");

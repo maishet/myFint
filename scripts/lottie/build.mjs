@@ -4,9 +4,8 @@ import { fileURLToPath } from "node:url";
 import { FPS } from "./lib.mjs";
 import * as coinDrop from "./coin-drop.mjs";
 import * as coinPull from "./coin-pull.mjs";
-import * as coinStack from "./coin-stack.mjs";
 
-const GENERATORS = { "coin-drop": coinDrop, "coin-stack": coinStack, "coin-pull": coinPull };
+const GENERATORS = { "coin-drop": coinDrop, "coin-pull": coinPull };
 
 const out = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "assets", "lottie");
 mkdirSync(out, { recursive: true });

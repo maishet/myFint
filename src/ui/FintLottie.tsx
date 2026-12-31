@@ -19,7 +19,6 @@ import { fintPalette } from "../theme/palette";
 
 const sources = {
   "coin-drop": require("../../assets/lottie/coin-drop.json"),
-  "coin-stack": require("../../assets/lottie/coin-stack.json"),
   "coin-pull": require("../../assets/lottie/coin-pull.json"),
 } as const;
 
