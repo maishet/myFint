@@ -13,7 +13,7 @@ export function BudgetBar({ percent, status, onTicket = false }: { percent: numb
       height={8}
       rounded={999}
       overflow="hidden"
-      bg={onTicket ? undefined : "$surface"}
+      bg={onTicket ? undefined : "$chartTrack"}
       style={onTicket ? { backgroundColor: ticket.control } : undefined}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"

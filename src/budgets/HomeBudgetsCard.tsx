@@ -19,7 +19,7 @@ export function HomeBudgetsCard() {
   if (!items.length) return null;
   return (
     <YStack px={space[5]}>
-      <SectionHeader title={t("budgets.title")} actionLabel={t("budgets.viewAll")} onAction={() => router.push("/budgets")} />
+      <SectionHeader title={t("budgets.title")} actionLabel={t("actions.viewAll")} onAction={() => router.push("/budgets")} />
       <YStack mt={-space[2]}>
         {items.map((budget, i) => (
           <BudgetRow key={budget.id} budget={budget} first={i === 0} onPress={() => router.push({ pathname: "/budget-form", params: { budgetId: budget.id } })} />

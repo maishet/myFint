@@ -42,7 +42,7 @@ export function CurrencySwitch({ currencies, value, onChange, label }: { currenc
 export function TicketFigure({ label, value, currency }: { label: string; value: number | null; currency: string }) {
   return (
     <YStack flex={1} minW={140} gap={2}>
-      <FText tone="slabMuted" style={{ fontFamily: fontFace.sans[600], fontSize: 12, lineHeight: 16 }}>
+      <FText tone="slabMuted" maxFontSizeMultiplier={1.5} style={{ fontFamily: fontFace.sans[600], fontSize: 12, lineHeight: 16 }}>
         {label}
       </FText>
       {value === null ? (

@@ -10,6 +10,7 @@ import { z } from "zod";
 import { CurrencySheet } from "../src/accounts/CurrencySheet";
 import { financeApi } from "../src/api/finance";
 import { BudgetPercent, BudgetProgress } from "../src/budgets/BudgetRow";
+import { DeleteBudgetSheet } from "../src/budgets/DeleteBudgetSheet";
 import { budgetsOfCategory } from "../src/budgets/logic";
 import { useBudgets } from "../src/budgets/useBudgets";
 import { DataStateCard } from "../src/components/DataStateCard";
@@ -25,7 +26,7 @@ import { amountText } from "../src/payments/form";
 import { radius, space } from "../src/theme/tokens";
 import { fontFace } from "../src/theme/typography";
 import { useScreenStatusBar } from "../src/theme/useScreenStatusBar";
-import { FintButton, FintSheet, FintSpinner, FText, IconButton, PressableScale, useNotify } from "../src/ui";
+import { FintButton, FintSpinner, FText, IconButton, PressableScale, useNotify } from "../src/ui";
 import { AmountSkeleton } from "../src/ui/AmountSkeleton";
 import { BigAmountInput } from "../src/ui/BigAmountInput";
 
@@ -115,16 +116,6 @@ export default function BudgetFormScreen() {
       leave();
     },
     onError: (error) => notify.error(t("budgets.saveError"), { message: error instanceof Error ? error.message : undefined }),
-  });
-
-  const deleteMutation = useMutation({
-    mutationFn: () => financeApi.deleteBudget(budgetId!),
-    onSuccess: () => {
-      setSheet(null);
-      notify.success(t("budgets.deleted"));
-      leave();
-    },
-    onError: (error) => notify.error(t("budgets.deleteError"), { message: error instanceof Error ? error.message : undefined }),
   });
 
   const submit = () => {
@@ -273,14 +264,11 @@ export default function BudgetFormScreen() {
               </XStack>
 
               {budget ? (
-                <PressableScale onPress={() => setSheet("delete")} accessibilityRole="button" style={{ alignSelf: "center", marginTop: space[5] }}>
-                  <XStack items="center" gap={6} minH={44} px={space[4]}>
-                    <Trash2 size={16} color="$dangerHard" strokeWidth={2} />
-                    <FText tone="dangerHard" style={{ fontFamily: fontFace.display[700], fontSize: 14, lineHeight: 19 }}>
-                      {t("budgets.delete")}
-                    </FText>
-                  </XStack>
-                </PressableScale>
+                <View mt={26}>
+                  <FintButton variant="destructive" size="row" icon={<Trash2 size={16} color="$dangerHard" strokeWidth={2} />} onPress={() => setSheet("delete")}>
+                    {t("budgets.delete")}
+                  </FintButton>
+                </View>
               ) : null}
             </>
           ) : null}
@@ -314,28 +302,8 @@ export default function BudgetFormScreen() {
           }}
         />
       ) : null}
-      {mountedSheet === "delete" ? (
-        <FintSheet open={sheet === "delete"} onClose={() => !deleteMutation.isPending && setSheet(null)}>
-          <YStack items="center" px={space[5]} pt={space[4]}>
-            <View width={60} height={60} rounded={20} bg="$dangerWash" items="center" justify="center">
-              <Trash2 size={24} color="$dangerHard" strokeWidth={2} />
-            </View>
-            <FText variant="title" style={{ fontSize: 22, lineHeight: 28, marginTop: 14, textAlign: "center" }}>
-              {t("budgets.deleteTitle")}
-            </FText>
-            <FText tone="inkMuted" style={{ fontSize: 14, lineHeight: 21, marginTop: 6, textAlign: "center" }}>
-              {t("budgets.deleteBody", { category: budgetLabel })}
-            </FText>
-            <YStack self="stretch" gap={10} mt={22}>
-              <FintButton variant="danger" haptic="warning" pending={deleteMutation.isPending} onPress={() => deleteMutation.mutate()}>
-                {deleteMutation.isPending ? <FintSpinner color="$onDanger" /> : t("budgets.delete")}
-              </FintButton>
-              <FintButton variant="soft" pending={deleteMutation.isPending} onPress={() => setSheet(null)}>
-                {t("actions.cancel")}
-              </FintButton>
-            </YStack>
-          </YStack>
-        </FintSheet>
+      {mountedSheet === "delete" && budget ? (
+        <DeleteBudgetSheet budget={budget} open={sheet === "delete"} onClose={() => setSheet(null)} onDeleted={leave} />
       ) : null}
     </>
   );

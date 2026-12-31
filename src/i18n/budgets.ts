@@ -3,10 +3,8 @@ export const budgetsTranslations = {
   es: {
     budgets: {
       title: "Presupuestos",
-      viewAll: "Ver todos",
       back: "Volver",
       close: "Cerrar",
-      new: "Nuevo",
       newTitle: "Nuevo presupuesto",
       editTitle: "Editar presupuesto",
       moreHint: "Un límite al mes por categoría",
@@ -28,7 +26,7 @@ export const budgetsTranslations = {
       amountsHidden: "Montos ocultos",
       emptyTitle: "Ponle un límite a tus gastos",
       emptyBody: "Elige una categoría y cuánto quieres gastar al mes. Te mostramos cuánto te queda y te avisamos antes de pasarte.",
-      emptyAction: "Crear mi primer presupuesto",
+      emptyAction: "Agregar presupuesto",
       loadError: "No pudimos cargar tus presupuestos.",
       unavailable: "Los presupuestos no están disponibles por ahora.",
       notFound: "No encontramos este presupuesto.",
@@ -60,10 +58,8 @@ export const budgetsTranslations = {
   en: {
     budgets: {
       title: "Budgets",
-      viewAll: "View all",
       back: "Back",
       close: "Close",
-      new: "New",
       newTitle: "New budget",
       editTitle: "Edit budget",
       moreHint: "A monthly limit per category",
@@ -85,7 +81,7 @@ export const budgetsTranslations = {
       amountsHidden: "Amounts hidden",
       emptyTitle: "Set a limit on your spending",
       emptyBody: "Pick a category and how much you want to spend each month. We'll show what's left and warn you before you go over.",
-      emptyAction: "Create my first budget",
+      emptyAction: "Add budget",
       loadError: "We couldn't load your budgets.",
       unavailable: "Budgets aren't available right now.",
       notFound: "We couldn't find this budget.",
@@ -117,10 +113,8 @@ export const budgetsTranslations = {
   pt: {
     budgets: {
       title: "Orçamentos",
-      viewAll: "Ver todos",
       back: "Voltar",
       close: "Fechar",
-      new: "Novo",
       newTitle: "Novo orçamento",
       editTitle: "Editar orçamento",
       moreHint: "Um limite por mês para cada categoria",
@@ -142,7 +136,7 @@ export const budgetsTranslations = {
       amountsHidden: "Valores ocultos",
       emptyTitle: "Defina um limite para seus gastos",
       emptyBody: "Escolha uma categoria e quanto quer gastar por mês. Mostramos quanto resta e avisamos antes de você passar do limite.",
-      emptyAction: "Criar meu primeiro orçamento",
+      emptyAction: "Adicionar orçamento",
       loadError: "Não conseguimos carregar seus orçamentos.",
       unavailable: "Os orçamentos não estão disponíveis no momento.",
       notFound: "Não encontramos este orçamento.",

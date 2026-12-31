@@ -1,27 +1,32 @@
-import { ChevronLeft, Gauge, Plus } from "@tamagui/lucide-icons-2";
+import { ChevronLeft, Plus } from "@tamagui/lucide-icons-2";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { RefreshControl, ScrollView, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme, View, XStack, YStack } from "tamagui";
 import { financeApi } from "../src/api/finance";
+import type { Budget } from "../src/api/types";
 import { BudgetBar } from "../src/budgets/BudgetBar";
 import { BudgetRow } from "../src/budgets/BudgetRow";
+import { DeleteBudgetSheet } from "../src/budgets/DeleteBudgetSheet";
 import { budgetCurrencies, budgetTotals } from "../src/budgets/logic";
 import { useBudgets } from "../src/budgets/useBudgets";
 import { DataStateCard } from "../src/components/DataStateCard";
 import { SkeletonBlock, SkeletonGroup } from "../src/components/Skeleton";
+import { usePressOnce } from "../src/hooks/usePressOnce";
 import { getAppLocale } from "../src/i18n";
 import { COMPACT_FONT_SCALE, space } from "../src/theme/tokens";
 import { fontFace } from "../src/theme/typography";
 import { useScreenStatusBar } from "../src/theme/useScreenStatusBar";
-import { Amount, CurrencySwitch, FintButton, FText, IconButton, SectionHeader, Ticket, TicketBar, TicketFigure } from "../src/ui";
+import { Amount, CurrencySwitch, FintButton, FintLottie, FText, IconButton, SectionHeader, Ticket, TicketBar, TicketFigure } from "../src/ui";
+
+const SHEET_UNMOUNT_MS = 600;
 
 /**
  * Presupuestos del mes en curso: en la boleta, lo que queda de todos los de una moneda; debajo, cada categoría, de la
- * más usada a la menos usada. Tocar una la edita. Cada moneda va por separado, con su selector si hay más de una.
+ * más usada a la menos usada. Tocar una la edita y deslizarla ofrece Editar y Eliminar. Cada moneda va por separado, con su selector si hay más de una.
  */
 export default function BudgetsScreen() {
   const { t, i18n } = useTranslation();
@@ -34,7 +39,16 @@ export default function BudgetsScreen() {
   const optionsQuery = useQuery({ queryKey: ["finance-options"], queryFn: financeApi.getFinanceOptions });
   const [picked, setPicked] = useState<string | null>(null);
   const [pulling, setPulling] = useState(false);
+  const [deleting, setDeleting] = useState<Budget | null>(null);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const pressOnce = usePressOnce();
   useScreenStatusBar();
+  // La hoja se desmonta al terminar de cerrarse.
+  useEffect(() => {
+    if (deleteOpen) return;
+    const id = setTimeout(() => setDeleting(null), SHEET_UNMOUNT_MS);
+    return () => clearTimeout(id);
+  }, [deleteOpen]);
 
   const overview = available ? query.data : undefined;
   const all = overview?.items ?? [];
@@ -47,7 +61,12 @@ export default function BudgetsScreen() {
   const monthName = locale.startsWith("en") ? monthLabel : monthLabel.toLocaleLowerCase(locale);
   const compact = fontScale >= COMPACT_FONT_SCALE;
 
-  const openCreate = () => router.push({ pathname: "/budget-form", params: currencies.length ? { currency } : {} });
+  const openCreate = () => pressOnce(() => router.push({ pathname: "/budget-form", params: currencies.length ? { currency } : {} }));
+  const openEdit = (budget: Budget) => pressOnce(() => router.push({ pathname: "/budget-form", params: { budgetId: budget.id } }));
+  const askDelete = (budget: Budget) => {
+    setDeleting(budget);
+    setDeleteOpen(true);
+  };
 
   return (
     <YStack flex={1} bg="$canvas" pt={insets.top}>
@@ -78,13 +97,7 @@ export default function BudgetsScreen() {
             {t("budgets.title")}
           </FText>
           {all.length ? (
-            compact ? (
-              <IconButton label={t("budgets.newTitle")} tone="brand" icon={<Plus size={20} color="$onBrand" strokeWidth={2.2} />} onPress={openCreate} />
-            ) : (
-              <FintButton size="mini" px={14} accessibilityLabel={t("budgets.newTitle")} icon={<Plus size={16} color="$onBrand" strokeWidth={2.4} />} onPress={openCreate}>
-                {t("budgets.new")}
-              </FintButton>
-            )
+            <IconButton label={t("budgets.newTitle")} icon={<Plus size={20} color="$ink" strokeWidth={2.2} />} onPress={openCreate} />
           ) : null}
         </XStack>
 
@@ -99,19 +112,17 @@ export default function BudgetsScreen() {
             <DataStateCard message={t("budgets.loadError")} onRetry={() => void query.refetch()} />
           </View>
         ) : all.length === 0 ? (
-          <YStack items="center" gap={10} mx={space[6]} mt={56}>
-            <View width={72} height={72} rounded={22} bg="$brand" items="center" justify="center">
-              <Gauge size={30} color="$onBrand" strokeWidth={2} />
-            </View>
-            <FText variant="section-title" style={{ textAlign: "center", marginTop: 6 }}>
+          <YStack items="center" gap={space[3]} px={space[6]} pt={space[8]}>
+            <FintLottie name="coin-stack" size={76} loop="breathe" />
+            <FText variant="heading" style={{ textAlign: "center" }}>
               {t("budgets.emptyTitle")}
             </FText>
-            <FText tone="inkMuted" style={{ textAlign: "center", fontSize: 14, lineHeight: 20, maxWidth: 290 }}>
+            <FText variant="body" tone="inkMuted" style={{ textAlign: "center" }}>
               {t("budgets.emptyBody")}
             </FText>
-            <View width="100%" maxW={300} mt={10}>
-              <FintButton onPress={openCreate}>{t("budgets.emptyAction")}</FintButton>
-            </View>
+            <FintButton icon={<Plus size={16} color="$onBrand" />} onPress={openCreate}>
+              {t("budgets.emptyAction")}
+            </FintButton>
           </YStack>
         ) : (
           <>
@@ -133,7 +144,7 @@ export default function BudgetsScreen() {
                       smallCents
                       numberOfLines={1}
                       adjustsFontSizeToFit
-                      style={{ fontSize: 40, lineHeight: 48, letterSpacing: -1, marginTop: 4 }}
+                      style={{ fontSize: 44, lineHeight: 52, letterSpacing: -1, marginTop: 6 }}
                     />
                     <YStack gap={6} mt={8}>
                       <BudgetBar percent={totals.percent} status="ok" onTicket />
@@ -155,13 +166,15 @@ export default function BudgetsScreen() {
               <SectionHeader title={t("budgets.categories")} aside={t("budgets.daysLeft", { count: overview.daysLeft })} />
               <YStack mt={-space[2]}>
                 {items.map((budget, i) => (
-                  <BudgetRow key={budget.id} budget={budget} first={i === 0} onPress={() => router.push({ pathname: "/budget-form", params: { budgetId: budget.id } })} />
+                  <BudgetRow key={budget.id} budget={budget} first={i === 0} onPress={() => openEdit(budget)} onDelete={() => askDelete(budget)} />
                 ))}
               </YStack>
             </YStack>
           </>
         )}
       </ScrollView>
+
+      {deleting ? <DeleteBudgetSheet budget={deleting} open={deleteOpen} onClose={() => setDeleteOpen(false)} /> : null}
     </YStack>
   );
 }
@@ -175,7 +188,7 @@ function BudgetsSkeleton({ label }: { label: string }) {
           top={
             <>
               <TicketBar width={130} height={14} mt={3} />
-              <TicketBar width={200} height={36} rounded={12} mt={12} />
+              <TicketBar width={200} height={40} rounded={12} mt={12} />
               <TicketBar width="100%" height={8} mt={14} />
             </>
           }
