@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
-import { PENDING_CONFIRMED_KEYS, REFRESH_WINDOW_MS, refreshFinance, removePendingFromList, setTabsVisible } from "../../src/api/refreshFinance";
+import { PAYMENT_RECORDED_KEYS, PENDING_CONFIRMED_KEYS, REFRESH_WINDOW_MS, refreshFinance, removePendingFromList, setTabsVisible } from "../../src/api/refreshFinance";
 
 const cleanups: (() => void)[] = [];
 afterEach(() => cleanups.splice(0).forEach((fn) => fn()));
@@ -58,4 +58,12 @@ test("un pendiente confirmado sale de la lista al instante", () => {
   client.setQueryData(key, { pageParams: [undefined], pages: [{ items: [{ id: "a" }, { id: "b" }], pageInfo: { nextCursor: null } }] });
   removePendingFromList(client, "a");
   expect(client.getQueryData<{ pages: { items: { id: string }[] }[] }>(key)?.pages[0]?.items.map((item) => item.id)).toEqual(["b"]);
+});
+
+test("pagar una cuota refresca los presupuestos del Inicio", async () => {
+  const client = setup();
+  const budgets = await watch(client, ["dashboard", "budgets"]);
+  refreshFinance(client, PAYMENT_RECORDED_KEYS);
+  await wait(REFRESH_WINDOW_MS + 50);
+  expect(budgets.calls).toBe(1);
 });
