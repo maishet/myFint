@@ -4,15 +4,18 @@ import { useTranslation } from "react-i18next";
 import { Pressable, useWindowDimensions } from "react-native";
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
 import { Text, View, XStack, YStack, useTheme } from "tamagui";
+import { formatMoney } from "../api/mappers";
 import type { Category } from "../api/types";
 import { CreateCategorySheet } from "../components/CreateCategorySheet";
 import { getCategoryLabel } from "../finance/categoryLabels";
 import { categoryTint } from "../finance/categoryTint";
 import { useCategoryHue } from "../finance/emojiHue";
+import { getAppLocale } from "../i18n";
+import { useSensitiveAmounts } from "../privacy/SensitiveAmountsProvider";
 import { useThemeMode } from "../theme/ThemeMode";
 import { COMPACT_FONT_SCALE, compactBlockMaxWidth, motion } from "../theme/tokens";
 import { fontFace } from "../theme/typography";
-import { FintSheet, FText, SheetField, SheetTextInput } from "../ui";
+import { Amount, FintSheet, FText, SheetField, SheetTextInput } from "../ui";
 import { MONOGRAM_RADIUS } from "../ui/Monogram";
 import { haptics } from "../ui/haptics";
 
@@ -40,6 +43,8 @@ export interface CategorySheetProps {
   categories: readonly Category[];
   frequent: readonly Category[];
   value: string;
+  /** Lo gastado este mes en cada categoría, bajo su nombre (presupuestos). */
+  spent?: { of: (name: string) => number; currency: string };
   onSelect: (name: string) => void;
 }
 
@@ -49,7 +54,7 @@ export interface CategorySheetProps {
  * presionado ofrece editarla. Cada categoría lleva el emoji que la persona le
  * puso, chico en el disco neutro (sin emoji, la inicial en su color).
  */
-export function CategorySheet({ open, onClose, type, categories, frequent, value, onSelect }: CategorySheetProps) {
+export function CategorySheet({ open, onClose, type, categories, frequent, value, spent, onSelect }: CategorySheetProps) {
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const [picked, setPicked] = useState(value);
@@ -108,6 +113,7 @@ export function CategorySheet({ open, onClose, type, categories, frequent, value
       category={c}
       label={getCategoryLabel(c.name, t)}
       selected={c.name === picked}
+      spent={spent ? { amount: spent.of(c.name), currency: spent.currency } : undefined}
       onPress={() => choose(c.name)}
       onLongPress={() => {
         haptics.tap();
@@ -252,6 +258,7 @@ export function CategoryTile({
   onLongPress,
   longPressLabel,
   compact = false,
+  spent,
 }: {
   category: Category;
   label: string;
@@ -261,7 +268,10 @@ export function CategoryTile({
   /** Nombre de lo que hace mantener presionado, para ofrecerlo al lector de pantalla como acción. */
   longPressLabel?: string;
   compact?: boolean;
+  spent?: { amount: number; currency: string };
 }) {
+  const { t, i18n } = useTranslation();
+  const { amountsVisible, isHydrated } = useSensitiveAmounts();
   const theme = useTheme();
   const { themeMode } = useThemeMode();
   const reduceMotion = useReducedMotion();
@@ -279,6 +289,13 @@ export function CategoryTile({
   const hasEmoji = Boolean(category.icon?.trim());
   const hue = useCategoryHue(hasEmoji ? category.icon : null, category.name);
   const radius = Math.round(DISC * MONOGRAM_RADIUS);
+  const spentLabel = !spent
+    ? null
+    : spent.amount <= 0
+      ? t("budgets.nothingSpent")
+      : isHydrated && amountsVisible
+        ? t("budgets.spentSoFar", { amount: formatMoney(spent.amount, spent.currency, getAppLocale(i18n.resolvedLanguage)) })
+        : t("budgets.amountsHidden");
 
   return (
     <Pressable
@@ -288,7 +305,7 @@ export function CategoryTile({
       // Elegir categoría es una opción única: "radio" con "marcado", dentro de un `radiogroup` (la grilla o la fila del formulario).
       accessibilityRole="radio"
       accessibilityState={{ checked: selected }}
-      accessibilityLabel={label}
+      accessibilityLabel={spentLabel ? `${label}, ${spentLabel}` : label}
       accessibilityActions={onLongPress && longPressLabel ? [{ name: "longpress", label: longPressLabel }] : undefined}
       onAccessibilityAction={() => onLongPress?.()}
     >
@@ -343,6 +360,17 @@ export function CategoryTile({
       >
         {label}
       </FText>
+      {spent && spent.amount > 0 ? (
+        <Amount
+          value={spent.amount}
+          currency={spent.currency}
+          variant="figure-caption"
+          tone="inkMuted"
+          maxFontSizeMultiplier={COMPACT_FONT_SCALE}
+          adjustsFontSizeToFit
+          style={{ fontSize: 11, lineHeight: 14, marginTop: -4, maxWidth: "100%" }}
+        />
+      ) : null}
     </Pressable>
   );
 }

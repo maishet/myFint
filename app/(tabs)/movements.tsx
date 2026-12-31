@@ -11,14 +11,13 @@ import { View, XStack, YStack, useTheme } from "tamagui";
 import { useCapabilities } from "../../src/api/capabilities";
 import { financeApi } from "../../src/api/finance";
 import { normalizeTransaction } from "../../src/api/mappers";
-import { PENDING_CONFIRMED_KEYS, refreshFinance } from "../../src/api/refreshFinance";
 import type { Transaction } from "../../src/api/types";
-import { supabase } from "../../src/auth/supabase";
 import { DataStateCard } from "../../src/components/DataStateCard";
 import { floatingTabBarHeight } from "../../src/components/FintTabBar";
 import { getCategoryLabel } from "../../src/finance/categoryLabels";
 import { useCategoryIcons } from "../../src/finance/useCategoryIcons";
 import { transactionDay } from "../../src/home/spending";
+import { usePendingMovementsRealtime } from "../../src/hooks/usePendingMovementsRealtime";
 import { getAppLocale } from "../../src/i18n";
 import { ConfirmSheet } from "../../src/movements/ConfirmSheet";
 import { DayHeader } from "../../src/movements/DayHeader";
@@ -42,8 +41,9 @@ import { fintPalette } from "../../src/theme/palette";
 import { SkeletonBlock, SkeletonGroup } from "../../src/components/Skeleton";
 import { fontFace, textStyles } from "../../src/theme/typography";
 import { useScreenStatusBar } from "../../src/theme/useScreenStatusBar";
-import { Amount, Chip, FintButton, FintLottie, FintSheet, FintSpinner, FText, IconButton, ListRow, PressableScale, SoonBadge, useComingSoon } from "../../src/ui";
+import { Amount, Chip, FintButton, FintSheet, FintSpinner, FText, IconButton, ListRow, PressableScale, SoonBadge, useComingSoon } from "../../src/ui";
 import { AmountSkeleton } from "../../src/ui/AmountSkeleton";
+import { BrandSymbol } from "../../src/ui/BrandSymbol";
 import { useNotify } from "../../src/ui/notify";
 import { detailParams } from "../../src/movements/detailParams";
 import { DesktopColumn } from "../../src/desktop/DesktopColumn";
@@ -182,29 +182,7 @@ export default function MovementsScreen() {
   const entries = useMemo(() => buildEntries(shown, currency), [shown, currency]);
   const sticky = useMemo(() => stickyIndices(entries), [entries]);
 
-  // Pendientes en tiempo real: al llegar o confirmarse uno, se refresca la tarjeta (y la lista si se confirmó).
-  useEffect(() => {
-    let channel: ReturnType<typeof supabase.channel> | null = null;
-    let active = true;
-    supabase.auth.getUser().then(({ data }) => {
-      if (!active || !data.user) return;
-      channel = supabase
-        .channel(`pending-movements-${data.user.id}`)
-        .on(
-          "postgres_changes",
-          { event: "*", schema: "public", table: "pending_movements", filter: `user_id=eq.${data.user.id}` },
-          (payload) => {
-            const confirmed = (payload.new as { status?: string } | null)?.status === "confirmed";
-            refreshFinance(queryClient, confirmed ? PENDING_CONFIRMED_KEYS : ["pending-movements"]);
-          },
-        )
-        .subscribe();
-    });
-    return () => {
-      active = false;
-      if (channel) supabase.removeChannel(channel);
-    };
-  }, [queryClient]);
+  usePendingMovementsRealtime();
 
   const invalidate = (keys: string[]) => Promise.all(keys.map((key) => queryClient.invalidateQueries({ queryKey: [key] })));
 
@@ -423,7 +401,7 @@ export default function MovementsScreen() {
           <Search size={22} color="$inkMuted" />
         </View>
       ) : (
-        <FintLottie name="coin-stack" size={76} loop="breathe" />
+        <BrandSymbol size={76} tile />
       )}
       <FText variant="heading" style={{ textAlign: "center" }}>
         {isSearching

@@ -10,7 +10,7 @@ import { useCapabilities } from "../src/api/capabilities";
 import { financeApi } from "../src/api/finance";
 import { PENDING_CONFIRMED_KEYS, refreshFinance, removePendingFromList } from "../src/api/refreshFinance";
 import type { Category, ConfirmPendingInput, PaymentOccurrence, PendingMovementCard } from "../src/api/types";
-import { supabase } from "../src/auth/supabase";
+import { usePendingMovementsRealtime } from "../src/hooks/usePendingMovementsRealtime";
 import { DataStateCard } from "../src/components/DataStateCard";
 import { getCategoryLabel } from "../src/finance/categoryLabels";
 import { parseDateString } from "../src/finance/dates";
@@ -103,25 +103,7 @@ export default function PendingMovementsScreen() {
   const expenseCategories = useQuery({ queryKey: ["categories", "expense"], queryFn: () => financeApi.listCategories("expense") });
   const incomeCategories = useQuery({ queryKey: ["categories", "income"], queryFn: () => financeApi.listCategories("income") });
   const categories = useMemo(() => [...(expenseCategories.data ?? []), ...(incomeCategories.data ?? [])], [expenseCategories.data, incomeCategories.data]);
-  // Tiempo real: un pendiente nuevo, o uno resuelto en otro dispositivo, refresca la lista.
-  useEffect(() => {
-    let channel: ReturnType<typeof supabase.channel> | null = null;
-    let active = true;
-    supabase.auth.getUser().then(({ data }) => {
-      if (!active || !data.user) return;
-      channel = supabase
-        .channel(`pending-movements-list-${data.user.id}`)
-        .on("postgres_changes", { event: "*", schema: "public", table: "pending_movements", filter: `user_id=eq.${data.user.id}` }, (payload) => {
-          const confirmed = (payload.new as { status?: string } | null)?.status === "confirmed";
-          refreshFinance(queryClient, confirmed ? PENDING_CONFIRMED_KEYS : ["pending-movements"]);
-        })
-        .subscribe();
-    });
-    return () => {
-      active = false;
-      if (channel) supabase.removeChannel(channel);
-    };
-  }, [queryClient]);
+  usePendingMovementsRealtime();
 
   const markBusy = (id: string, on: boolean) =>
     setBusy((current) => {

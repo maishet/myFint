@@ -26,8 +26,9 @@ import { withAlpha } from "../src/theme/color";
 import { COMPACT_FONT_SCALE, motion, radius, space } from "../src/theme/tokens";
 import { fontFace } from "../src/theme/typography";
 import { useScreenStatusBar } from "../src/theme/useScreenStatusBar";
-import { Amount, FintConfirmDialog, FintLottie, FText, IconButton, PressableScale, SegmentedControl } from "../src/ui";
+import { Amount, FintConfirmDialog, FText, IconButton, PressableScale, SegmentedControl } from "../src/ui";
 import { AmountSkeleton } from "../src/ui/AmountSkeleton";
+import { BrandSymbol } from "../src/ui/BrandSymbol";
 import { useNotify } from "../src/ui/notify";
 
 const layout = LinearTransition.springify().damping(motion.springUi.damping).stiffness(motion.springUi.stiffness);
@@ -618,7 +619,7 @@ function AllClear({ upcoming, onChoose }: { upcoming: PaymentOccurrence | null; 
   return (
     <Animated.View entering={FadeIn.duration(motion.fade.duration)}>
       <YStack items="center" px={space[6]} mt={48}>
-        <FintLottie name="coin-stack" size={76} play={["build", "shine"]} loop="breathe" />
+        <BrandSymbol size={76} tile />
         <FText variant="section-title" style={{ marginTop: space[4], textAlign: "center" }}>
           {t("notificationsScreen.allClear")}
         </FText>

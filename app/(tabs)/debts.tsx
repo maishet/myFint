@@ -20,14 +20,15 @@ import { HistoryRow, PaymentRow } from "../../src/payments/PaymentRow";
 import { COMPACT_FONT_SCALE, radius, space } from "../../src/theme/tokens";
 import { fontFace } from "../../src/theme/typography";
 import { useScreenStatusBar } from "../../src/theme/useScreenStatusBar";
-import { Amount, FintButton, FintConfirmDialog, FintLottie, FintSheet, FText, IconButton, ListRow, PressableScale, SegmentedControl } from "../../src/ui";
+import { Amount, FintButton, FintConfirmDialog, FintSheet, FText, IconButton, ListRow, PressableScale, SegmentedControl } from "../../src/ui";
 import { AmountSkeleton } from "../../src/ui/AmountSkeleton";
+import { BrandSymbol } from "../../src/ui/BrandSymbol";
 import { useNotify } from "../../src/ui/notify";
 import { useDesktop } from "../../src/ui/useDesktop";
 
 type PaymentsTab = "pending" | "history";
 
-const PILE_SIZE = 76;
+const LOGO_SIZE = 76;
 const SUMMARY_SIZE = 44;
 const SUMMARY_LINE = 52;
 /** Título de pestaña de la marca D: 32, como Movimientos y Reportes. */
@@ -191,10 +192,10 @@ export default function PaymentsScreen() {
     );
   else if (tab === "pending" && groups.length === 0)
     body = hasRules ? (
-      <EmptyState icon={<FintLottie name="coin-stack" size={PILE_SIZE} play={["build", "shine"]} loop="breathe" />} bare title={t("paymentsTab.caughtUpTitle")} hint={t("paymentsTab.caughtUpHint")} />
+      <EmptyState icon={<BrandSymbol size={LOGO_SIZE} tile />} bare title={t("paymentsTab.caughtUpTitle")} hint={t("paymentsTab.caughtUpHint")} />
     ) : (
       <EmptyState
-        icon={<FintLottie name="coin-stack" size={PILE_SIZE} loop="breathe" />}
+        icon={<BrandSymbol size={LOGO_SIZE} tile />}
         bare
         title={t("paymentsTab.emptyTitle")}
         action={capabilities.features.recurringPayments ? { label: t("paymentsTab.emptyAction"), onPress: openCreate } : undefined}
