@@ -456,7 +456,7 @@ function SwipeableBalance({
   const change = page.monthChange;
 
   return (
-    <GestureDetector gesture={pan}>
+    <GestureDetector gesture={pan} touchAction="pan-y">
       <Animated.View
         style={[{ alignSelf: "stretch", marginTop: 16 }, style]}
         onLayout={(e) => setWidth(e.nativeEvent.layout.width)}

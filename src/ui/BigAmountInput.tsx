@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Keyboard, TextInput } from "react-native";
+import { Keyboard, Platform, TextInput } from "react-native";
 import { Text, View, XStack, useTheme } from "tamagui";
 import { getCurrencySymbol } from "../finance/currencies";
 import { localizeDecimal } from "../finance/formatAmount";
@@ -31,6 +31,9 @@ export function BigAmountInput({
 }) {
   const theme = useTheme();
   const [width, setWidth] = useState(0);
+  // En Android, `selectTextOnFocus` vuelve a seleccionar todo la primera vez que el campo enfocado cambia de tamaño. Sin
+  // esto pasaba al escribir la primera cifra, y la segunda la borraba. Con 1px más al enfocar, pasa antes de escribir.
+  const [touched, setTouched] = useState(false);
   // Al cerrar el teclado (con "atrás") el campo pierde el foco, para que el próximo toque vuelva a seleccionar la
   // cifra entera. Controlar `selection` no sirve: en Android le reinicia la fuente al campo y la cifra sale sin `mono`.
   const input = useRef<TextInput>(null);
@@ -63,10 +66,11 @@ export function BigAmountInput({
           keyboardType="decimal-pad"
           // Tocar el monto lo selecciona entero: lo que se escribe lo reemplaza, en lugar de insertarse a la mitad.
           selectTextOnFocus
+          onFocus={Platform.OS === "android" ? () => setTouched(true) : undefined}
           allowFontScaling={false}
           selectionColor={theme.brand.val}
           accessibilityLabel={`${label} (${currency})`}
-          style={[style, { color: locked ? theme.inkMuted.val : theme.ink.val, width: width ? width + 6 : undefined, minWidth: 40, padding: 0 }]}
+          style={[style, { color: locked ? theme.inkMuted.val : theme.ink.val, width: width ? width + (touched ? 7 : 6) : undefined, minWidth: 40, padding: 0 }]}
         />
       </View>
     </XStack>

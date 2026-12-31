@@ -193,7 +193,7 @@ export function DateSheet({ open, onClose, value, onChange, allowFuture = false 
         ))}
       </XStack>
 
-      <GestureDetector gesture={swipe}>
+      <GestureDetector gesture={swipe} touchAction="pan-y">
         <Animated.View style={dragStyle}>
           <Animated.View
             key={`${view.y}-${view.m}`}

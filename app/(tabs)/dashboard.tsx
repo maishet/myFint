@@ -1,6 +1,6 @@
 import { Search, SlidersHorizontal } from "@tamagui/lucide-icons-2";
 import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AccessibilityInfo } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
@@ -36,6 +36,7 @@ import { RecentMovementsCard } from "../../src/home/RecentMovementsCard";
 import { SpendingCard } from "../../src/home/SpendingCard";
 import { useHomeData } from "../../src/home/useHomeData";
 import { useHomeLayout } from "../../src/home/useHomeLayout";
+import { usePullTouch } from "../../src/home/usePullTouch";
 import type { HomeSectionId } from "../../src/home/layout";
 import type { DashboardOverview } from "../../src/api/types";
 import { COMPACT_FONT_SCALE, motion, radius, space, ticket } from "../../src/theme/tokens";
@@ -190,6 +191,8 @@ export default function DashboardScreen() {
     );
   }, [pull, refresh, refreshing, t]);
 
+  const scrollRef = useRef<Animated.ScrollView>(null);
+  usePullTouch(scrollRef, !desktop);
   const pullGesture = Gesture.Pan()
     .enabled(!desktop)
     .manualActivation(true)
@@ -291,8 +294,9 @@ export default function DashboardScreen() {
     />
   );
 
+  // En móvil crece sin `flex: 1`: en web esa base 0 deja el contenido fuera de la caja y se pierde el espacio final.
   const body = (
-    <YStack flex={desktop && !wide ? undefined : 1} minW={desktop ? 0 : undefined} pt={wide ? 8 : space[6]} gap={space[6]} pb={floatingTabBarHeight(insets.bottom) + space[10]}>
+    <YStack flex={wide ? 1 : undefined} grow={desktop ? undefined : 1} minW={desktop ? 0 : undefined} pt={wide ? 8 : space[6]} gap={space[6]} pb={floatingTabBarHeight(insets.bottom) + space[10]}>
       {home.isLoading ? (
         <HomeSkeleton label={t("states.loading")} />
       ) : home.error ? (
@@ -317,8 +321,10 @@ export default function DashboardScreen() {
 
   return (
     <View flex={1} bg="$canvas">
-      <GestureDetector gesture={pullGesture}>
+      {/* Sin `pan-y`, en la web el gesto bloquea el scroll con el dedo. */}
+      <GestureDetector gesture={pullGesture} touchAction="pan-y">
         <Animated.ScrollView
+          ref={scrollRef}
           onScroll={onScroll}
           scrollEventThrottle={16}
           showsVerticalScrollIndicator={false}
